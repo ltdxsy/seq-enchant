@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "seq-enchant",
+  "version": "0.1.0",
+  "name": "Sequence Enchant",
+  "description": "Block/template based sequence enchantments.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.ltdxsy.seqenchant.SeqEnchantMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  }
+}
