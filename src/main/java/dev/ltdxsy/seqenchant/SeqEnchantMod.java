@@ -1,5 +1,7 @@
 package dev.ltdxsy.seqenchant;
 
+import dev.ltdxsy.seqenchant.registry.ModItems;
+import dev.ltdxsy.seqenchant.ui.SeqEnchantCommands;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +12,8 @@ public class SeqEnchantMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ModItems.init();
+        SeqEnchantCommands.register();
         LOGGER.info("{} initialized", MOD_ID);
     }
 }
