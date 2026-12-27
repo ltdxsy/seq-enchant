@@ -43,54 +43,53 @@ class MaintenanceTest {
     }
 
     @Test
-    void upgradeSuccessAddsGain() {
+    void upgradeSuccessAddsHalfQuality() {
         Template t = new Template(10);
-        boolean ok = Maintenance.upgrade(t, 0, 0.49, MaintenanceConfig.DEFAULT);
+        boolean ok = Maintenance.upgrade(t, 100, 100, 0.99, MaintenanceConfig.DEFAULT);
         assertTrue(ok);
-        assertEquals(11.0, t.quality(), EPS);
+        assertEquals(15.0, t.quality(), EPS);
         assertEquals(TemplateState.NORMAL, t.state());
     }
 
     @Test
     void upgradeFailureDestroys() {
         Template t = new Template(10);
-        boolean ok = Maintenance.upgrade(t, 0, 0.5, MaintenanceConfig.DEFAULT);
+        boolean ok = Maintenance.upgrade(t, 50, 100, 0.5, MaintenanceConfig.DEFAULT);
         assertFalse(ok);
         assertEquals(TemplateState.DESTROYED, t.state());
         assertEquals(10.0, t.quality(), EPS);
     }
 
     @Test
-    void extraMaterialsRaiseSuccessRate() {
-        assertEquals(0.5, Maintenance.upgradeSuccessRate(0, MaintenanceConfig.DEFAULT), EPS);
-        assertEquals(0.8, Maintenance.upgradeSuccessRate(3, MaintenanceConfig.DEFAULT), EPS);
-        assertEquals(1.0, Maintenance.upgradeSuccessRate(10, MaintenanceConfig.DEFAULT), EPS);
+    void successRateIsExtraValueOverRequiredValue() {
+        assertEquals(0.0, Maintenance.upgradeSuccessRate(0, 100), EPS);
+        assertEquals(0.5, Maintenance.upgradeSuccessRate(50, 100), EPS);
+        assertEquals(1.0, Maintenance.upgradeSuccessRate(150, 100), EPS);
     }
 
     @Test
     void upgradeRequiresNormal() {
         Template damaged = new Template(10);
         damaged.markDamaged();
-        assertThrows(IllegalStateException.class, () -> Maintenance.upgrade(damaged, 0, 0.0, MaintenanceConfig.DEFAULT));
+        assertThrows(IllegalStateException.class, () -> Maintenance.upgrade(damaged, 100, 100, 0.0, MaintenanceConfig.DEFAULT));
         Template destroyed = new Template(10);
         destroyed.markDestroyed();
-        assertThrows(IllegalStateException.class, () -> Maintenance.upgrade(destroyed, 0, 0.0, MaintenanceConfig.DEFAULT));
+        assertThrows(IllegalStateException.class, () -> Maintenance.upgrade(destroyed, 100, 100, 0.0, MaintenanceConfig.DEFAULT));
     }
 
     @Test
     void invalidRollRejected() {
         Template t = new Template(10);
-        assertThrows(IllegalArgumentException.class, () -> Maintenance.upgrade(t, 0, -0.1, MaintenanceConfig.DEFAULT));
-        assertThrows(IllegalArgumentException.class, () -> Maintenance.upgrade(t, 0, 1.0, MaintenanceConfig.DEFAULT));
-        assertThrows(IllegalArgumentException.class, () -> Maintenance.upgradeSuccessRate(-1, MaintenanceConfig.DEFAULT));
+        assertThrows(IllegalArgumentException.class, () -> Maintenance.upgrade(t, 100, 100, -0.1, MaintenanceConfig.DEFAULT));
+        assertThrows(IllegalArgumentException.class, () -> Maintenance.upgrade(t, 100, 100, 1.0, MaintenanceConfig.DEFAULT));
+        assertThrows(IllegalArgumentException.class, () -> Maintenance.upgradeSuccessRate(-1, 100));
+        assertThrows(IllegalArgumentException.class, () -> Maintenance.upgradeSuccessRate(10, 0));
     }
 
     @Test
     void invalidConfigRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(1.0, 1.0, 0.5, 0.1, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(0.05, 0.0, 0.5, 0.1, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(0.05, 1.0, 1.5, 0.1, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(0.05, 1.0, 0.5, -0.1, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(0.05, 1.0, 0.5, 0.1, 1.5));
+        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(1.0, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(0.05, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> new MaintenanceConfig(0.05, -0.5));
     }
 }

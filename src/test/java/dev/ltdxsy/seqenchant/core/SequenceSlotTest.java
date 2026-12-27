@@ -64,18 +64,6 @@ class SequenceSlotTest {
     }
 
     @Test
-    void removeDestroyedOnlyRemovesDestroyed() {
-        Template normal = withTrigger("a");
-        Template destroyed = withTrigger("b");
-        destroyed.markDestroyed();
-        SequenceSlot slot = new SequenceSlot().add(normal).add(destroyed);
-        assertThrows(IllegalStateException.class, () -> slot.removeDestroyed(0));
-        Template removed = slot.removeDestroyed(1);
-        assertEquals(TemplateState.DESTROYED, removed.state());
-        assertEquals(1, slot.size());
-    }
-
-    @Test
     void slotAllowsMultipleEffectBlocks() {
         SequenceSlot slot = new SequenceSlot()
                 .add(new Template(5).put(new EffectBlock("ignite", 1.0)))

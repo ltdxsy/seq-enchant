@@ -25,15 +25,6 @@ public final class SequenceSlot {
         return templates.remove(index);
     }
 
-    /** 完全损坏的模板需用特定方法去除；此方法只允许移除 DESTROYED 状态的模板。 */
-    public Template removeDestroyed(int index) {
-        Template t = templates.get(index);
-        if (t.state() != TemplateState.DESTROYED) {
-            throw new IllegalStateException("only destroyed templates can be removed this way");
-        }
-        return templates.remove(index);
-    }
-
     public SequenceSlot move(int from, int to) {
         Template t = templates.remove(from);
         templates.add(to, t);
