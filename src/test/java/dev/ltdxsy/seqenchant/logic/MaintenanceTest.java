@@ -45,7 +45,7 @@ class MaintenanceTest {
     @Test
     void upgradeSuccessAddsHalfQuality() {
         Template t = new Template(10);
-        boolean ok = Maintenance.upgrade(t, 100, 100, 0.99, MaintenanceConfig.DEFAULT);
+        boolean ok = Maintenance.upgrade(t, 100, 100, 0.49, MaintenanceConfig.DEFAULT);
         assertTrue(ok);
         assertEquals(15.0, t.quality(), EPS);
         assertEquals(TemplateState.NORMAL, t.state());
@@ -61,10 +61,11 @@ class MaintenanceTest {
     }
 
     @Test
-    void successRateIsExtraValueOverRequiredValue() {
+    void successRateIsOneMinusOneOverNPlusOne() {
         assertEquals(0.0, Maintenance.upgradeSuccessRate(0, 100), EPS);
-        assertEquals(0.5, Maintenance.upgradeSuccessRate(50, 100), EPS);
-        assertEquals(1.0, Maintenance.upgradeSuccessRate(150, 100), EPS);
+        assertEquals(0.5, Maintenance.upgradeSuccessRate(100, 100), EPS);
+        assertEquals(2.0 / 3.0, Maintenance.upgradeSuccessRate(200, 100), EPS);
+        assertEquals(0.8, Maintenance.upgradeSuccessRate(400, 100), EPS);
     }
 
     @Test

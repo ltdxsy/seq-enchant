@@ -25,22 +25,23 @@ public final class Maintenance {
         return newQuality;
     }
 
-    /** 升级成功率 = min(1, 额外投入物品价值 / 升级所需物品价值)。 */
-    public static double upgradeSuccessRate(double extraValue, double requiredValue) {
-        if (!(extraValue >= 0) || Double.isInfinite(extraValue)) {
-            throw new IllegalArgumentException("extraValue must be finite and >= 0");
+    /** 升级成功率 = 1 - 1/(n + 1)，n = 总价值 / 升级所需价值（总价值 = 所需材料价值 + 额外投入价值）。 */
+    public static double upgradeSuccessRate(double totalValue, double requiredValue) {
+        if (!(totalValue >= 0) || Double.isInfinite(totalValue)) {
+            throw new IllegalArgumentException("totalValue must be finite and >= 0");
         }
         if (!(requiredValue > 0) || Double.isInfinite(requiredValue)) {
             throw new IllegalArgumentException("requiredValue must be finite and > 0");
         }
-        return Math.min(1.0, extraValue / requiredValue);
+        double n = totalValue / requiredValue;
+        return 1.0 - 1.0 / (n + 1.0);
     }
 
     /**
      * 质量升级：仅对 NORMAL 模板有效；roll ∈ [0,1) 小于成功率则成功（质量 × (1 + upgradeGainFraction)），
      * 否则完全损坏。返回是否成功。
      */
-    public static boolean upgrade(Template template, double extraValue, double requiredValue, double roll, MaintenanceConfig config) {
+    public static boolean upgrade(Template template, double totalValue, double requiredValue, double roll, MaintenanceConfig config) {
         Objects.requireNonNull(template, "template");
         Objects.requireNonNull(config, "config");
         if (template.state() != TemplateState.NORMAL) {
@@ -49,7 +50,7 @@ public final class Maintenance {
         if (!(roll >= 0) || roll >= 1) {
             throw new IllegalArgumentException("roll must be in [0, 1)");
         }
-        double rate = upgradeSuccessRate(extraValue, requiredValue);
+        double rate = upgradeSuccessRate(totalValue, requiredValue);
         if (roll < rate) {
             template.setQuality(template.quality() * (1.0 + config.upgradeGainFraction()));
             return true;
