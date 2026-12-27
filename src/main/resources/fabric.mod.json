@@ -8,6 +8,9 @@
   "entrypoints": {
     "main": [
       "dev.ltdxsy.seqenchant.SeqEnchantMod"
+    ],
+    "client": [
+      "dev.ltdxsy.seqenchant.ui.SeqEnchantClient"
     ]
   },
   "depends": {

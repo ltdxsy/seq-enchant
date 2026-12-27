@@ -100,6 +100,11 @@ public final class TemplateNbt {
         }
         root.put(SLOT_KEY, list);
         stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(root));
+        if (slot.templates().isEmpty()) {
+            stack.remove(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE);
+        } else {
+            stack.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        }
     }
 
     private static NbtCompound customRoot(ItemStack stack) {
