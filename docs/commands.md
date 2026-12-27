@@ -8,7 +8,7 @@
 - `/seqenchant template give [quality]` — 给一个空模板（默认质量 10）
 - `/seqenchant template set trigger <id> <coeff>` — 触发条件组块（如 hit 1.0、crit 0.5）
 - `/seqenchant template set effect <id> <coeff>` — 效果组块
-- `/seqenchant template set target <A|V|P|I>` — 目标组块
+- `/seqenchant template set target <A|V|P|I>` — 目标组块（也接受全名 ATTACKER / VICTIM / HIT_POINT / ITEM）
 - `/seqenchant template set value <amount>` — 数值组块
 - `/seqenchant template clear <trigger|effect|target|value>`
 - `/seqenchant template info` — 看主手模板的四框、质量、状态、效果量

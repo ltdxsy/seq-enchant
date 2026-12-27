@@ -188,13 +188,20 @@ public final class SeqEnchantCommands {
         try {
             ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
             Template t = readMainTemplate(ctx);
-            Target target = Target.valueOf(StringArgumentType.getString(ctx, "target").toUpperCase(Locale.ROOT));
+            String raw = StringArgumentType.getString(ctx, "target").toUpperCase(Locale.ROOT);
+            Target target = switch (raw) {
+                case "A", "ATTACKER" -> Target.ATTACKER;
+                case "V", "VICTIM" -> Target.VICTIM;
+                case "P", "HIT_POINT" -> Target.HIT_POINT;
+                case "I", "ITEM" -> Target.ITEM;
+                default -> throw new IllegalArgumentException("目标必须是 A / V / P / I 或 ATTACKER / VICTIM / HIT_POINT / ITEM");
+            };
             t.put(new TargetBlock(target));
             writeMainTemplate(player, t);
             ctx.getSource().sendFeedback(() -> Text.literal("已装目标：" + target.name()), false);
             return 1;
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendError(Text.literal("目标必须是 A / V / P / I 或 ATTACKER / VICTIM / HIT_POINT / ITEM"));
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
             return 0;
         }
     }
