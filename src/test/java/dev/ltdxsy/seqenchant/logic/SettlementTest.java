@@ -69,6 +69,32 @@ class SettlementTest {
     }
 
     @Test
+    void defaultConfigIsOnePointFiveAndOne() {
+        assertEquals(1.5, SettlementConfig.DEFAULT.damageMultiplier(), EPS);
+        assertEquals(1.0, SettlementConfig.DEFAULT.destructionCapOffset(), EPS);
+    }
+
+    @Test
+    void customConfigChangesBoundaries() {
+        SettlementConfig config = new SettlementConfig(2.0, 0.5);
+        assertEquals(Overload.NORMAL, Settlement.settle(100, 10, 10, config).overload());
+        assertEquals(Overload.DAMAGED, Settlement.settle(100, 20, 10, config).overload());
+        SettlementResult destroyed = Settlement.settle(100, 20.0001, 10, config);
+        assertEquals(Overload.DESTROYED, destroyed.overload());
+        assertFalse(destroyed.executed());
+        SettlementResult capped = Settlement.settle(100, 100, 10, config);
+        assertEquals(20.5, capped.consumed(), EPS);
+        assertEquals(Overload.DESTROYED, capped.overload());
+    }
+
+    @Test
+    void invalidConfigRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new SettlementConfig(1.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> new SettlementConfig(0.5, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> new SettlementConfig(1.5, -0.1));
+    }
+
+    @Test
     void invalidInputsRejected() {
         assertThrows(IllegalArgumentException.class, () -> Settlement.settle(-1, 5, 10));
         assertThrows(IllegalArgumentException.class, () -> Settlement.settle(10, -1, 10));
