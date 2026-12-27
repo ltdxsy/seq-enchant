@@ -1,7 +1,9 @@
 package dev.ltdxsy.seqenchant.logic;
 
+import dev.ltdxsy.seqenchant.core.Overload;
 import dev.ltdxsy.seqenchant.core.ResolvedTemplate;
 import dev.ltdxsy.seqenchant.core.SequenceSlot;
+import dev.ltdxsy.seqenchant.core.Template;
 import dev.ltdxsy.seqenchant.core.TriggerBlock;
 
 import java.util.ArrayList;
@@ -27,7 +29,12 @@ public final class QueryRunner {
         double pool = availableCost;
         List<TemplateOutcome> outcomes = new ArrayList<>();
         for (int i = 0; i < slot.size(); i++) {
-            ResolvedTemplate r = slot.templates().get(i).resolve();
+            Template template = slot.templates().get(i);
+            if (!template.queryable()) {
+                outcomes.add(TemplateOutcome.disabled(i));
+                continue;
+            }
+            ResolvedTemplate r = template.resolve();
             if (r.skipped() || !triggerFires.test(r.trigger().orElseThrow())) {
                 outcomes.add(TemplateOutcome.skipped(i));
                 continue;
@@ -38,6 +45,11 @@ public final class QueryRunner {
             }
             SettlementResult s = Settlement.settle(pool, r.effectAmount(), r.quality());
             pool -= s.consumed();
+            if (s.overload() == Overload.DAMAGED) {
+                template.markDamaged();
+            } else if (s.overload() == Overload.DESTROYED) {
+                template.markDestroyed();
+            }
             outcomes.add(new TemplateOutcome(i, TemplateOutcome.Kind.SETTLED, s.consumed(), s.overload(), s.executed()));
         }
         return outcomes;

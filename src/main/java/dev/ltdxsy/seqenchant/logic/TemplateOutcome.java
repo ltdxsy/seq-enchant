@@ -11,6 +11,8 @@ public record TemplateOutcome(int index, Kind kind, double consumed, Overload ov
         SKIPPED,
         /** 条件通过但无效果或无目标：不执行、不扣费 */
         NOOP,
+        /** 模板处于损坏或完全损坏状态：停询 */
+        DISABLED,
         /** 已按结算公式结算 */
         SETTLED
     }
@@ -21,5 +23,9 @@ public record TemplateOutcome(int index, Kind kind, double consumed, Overload ov
 
     public static TemplateOutcome noop(int index) {
         return new TemplateOutcome(index, Kind.NOOP, 0.0, Overload.NORMAL, false);
+    }
+
+    public static TemplateOutcome disabled(int index) {
+        return new TemplateOutcome(index, Kind.DISABLED, 0.0, Overload.NORMAL, false);
     }
 }

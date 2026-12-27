@@ -75,6 +75,22 @@ class TemplateTest {
     }
 
     @Test
+    void stateTransitions() {
+        Template t = new Template(5);
+        assertEquals(TemplateState.NORMAL, t.state());
+        assertTrue(t.queryable());
+        t.markDamaged();
+        assertEquals(TemplateState.DAMAGED, t.state());
+        assertFalse(t.queryable());
+        t.markRepaired();
+        assertEquals(TemplateState.NORMAL, t.state());
+        t.markDestroyed();
+        assertEquals(TemplateState.DESTROYED, t.state());
+        t.markDamaged();
+        assertEquals(TemplateState.DESTROYED, t.state());
+    }
+
+    @Test
     void invalidInputsRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Template(0));
         assertThrows(IllegalArgumentException.class, () -> new Template(-1));

@@ -6,6 +6,7 @@ import dev.ltdxsy.seqenchant.core.SequenceSlot;
 import dev.ltdxsy.seqenchant.core.Target;
 import dev.ltdxsy.seqenchant.core.TargetBlock;
 import dev.ltdxsy.seqenchant.core.Template;
+import dev.ltdxsy.seqenchant.core.TemplateState;
 import dev.ltdxsy.seqenchant.core.TriggerBlock;
 import dev.ltdxsy.seqenchant.core.ValueBlock;
 import org.junit.jupiter.api.Test;
@@ -124,6 +125,31 @@ class QueryRunnerTest {
         List<TemplateOutcome> out = QueryRunner.run(slot, 100, tb -> tb.id().equals("crit"));
         assertEquals(4, out.get(0).consumed(), EPS);
         assertTrue(out.get(0).executed());
+    }
+
+    @Test
+    void damagedTemplateIsSkippedOnNextRun() {
+        Template t = template("hit", 1.0, "damage", 1.0, Target.VICTIM, 12, 10);
+        SequenceSlot slot = new SequenceSlot().add(t);
+        List<TemplateOutcome> first = QueryRunner.run(slot, 100, HIT_FIRES);
+        assertEquals(Overload.DAMAGED, first.get(0).overload());
+        assertTrue(first.get(0).executed());
+        assertEquals(TemplateState.DAMAGED, t.state());
+        List<TemplateOutcome> second = QueryRunner.run(slot, 100, HIT_FIRES);
+        assertEquals(TemplateOutcome.Kind.DISABLED, second.get(0).kind());
+        assertEquals(0, second.get(0).consumed(), EPS);
+    }
+
+    @Test
+    void destroyedTemplateIsSkippedOnNextRun() {
+        Template t = template("hit", 1.0, "damage", 1.0, Target.VICTIM, 16, 10);
+        SequenceSlot slot = new SequenceSlot().add(t);
+        List<TemplateOutcome> first = QueryRunner.run(slot, 100, HIT_FIRES);
+        assertEquals(Overload.DESTROYED, first.get(0).overload());
+        assertFalse(first.get(0).executed());
+        assertEquals(TemplateState.DESTROYED, t.state());
+        List<TemplateOutcome> second = QueryRunner.run(slot, 100, HIT_FIRES);
+        assertEquals(TemplateOutcome.Kind.DISABLED, second.get(0).kind());
     }
 
     @Test

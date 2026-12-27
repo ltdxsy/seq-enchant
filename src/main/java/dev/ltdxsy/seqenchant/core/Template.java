@@ -8,21 +8,51 @@ import java.util.Optional;
  * 同一框再放一块为覆盖。
  */
 public final class Template {
-    private final double quality;
+    private double quality;
+    private TemplateState state = TemplateState.NORMAL;
     private TriggerBlock trigger;
     private EffectBlock effect;
     private TargetBlock target;
     private ValueBlock value;
 
     public Template(double quality) {
+        setQuality(quality);
+    }
+
+    public double quality() {
+        return quality;
+    }
+
+    public void setQuality(double quality) {
         if (!(quality > 0) || Double.isInfinite(quality)) {
             throw new IllegalArgumentException("quality must be finite and > 0");
         }
         this.quality = quality;
     }
 
-    public double quality() {
-        return quality;
+    public TemplateState state() {
+        return state;
+    }
+
+    /** 只有 NORMAL 状态的模板会被询问。 */
+    public boolean queryable() {
+        return state == TemplateState.NORMAL;
+    }
+
+    public void markDamaged() {
+        if (state == TemplateState.NORMAL) {
+            state = TemplateState.DAMAGED;
+        }
+    }
+
+    public void markDestroyed() {
+        state = TemplateState.DESTROYED;
+    }
+
+    public void markRepaired() {
+        if (state == TemplateState.DAMAGED) {
+            state = TemplateState.NORMAL;
+        }
     }
 
     /** 按组块类型放入对应框；同类型已有则覆盖。 */
