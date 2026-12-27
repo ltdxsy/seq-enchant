@@ -22,7 +22,6 @@ class TemplateTest {
         assertTrue(r.skipped());
         assertFalse(r.hasEffect());
         assertFalse(r.hasTarget());
-        assertEquals(Overload.NORMAL, t.overload());
     }
 
     @Test
@@ -39,27 +38,23 @@ class TemplateTest {
     }
 
     @Test
-    void overloadBoundaries() {
-        Template t = new Template(10).put(new EffectBlock("damage", 1.0));
-        t.put(new ValueBlock(10));
-        assertEquals(Overload.NORMAL, t.overload());
-        t.put(new ValueBlock(10.0001));
-        assertEquals(Overload.DAMAGED, t.overload());
-        t.put(new ValueBlock(15));
-        assertEquals(Overload.DAMAGED, t.overload());
-        t.put(new ValueBlock(15.0001));
-        assertEquals(Overload.DESTROYED, t.overload());
+    void triggerCoefficientScalesEffectAmount() {
+        Template t = new Template(10)
+                .put(new TriggerBlock("crit", 0.5))
+                .put(new EffectBlock("ignite", 2.0))
+                .put(new ValueBlock(4));
+        assertEquals(4.0, t.effectAmount(), EPS);
     }
 
     @Test
     void putReplacesSameType() {
-        Template t = new Template(5).put(new TriggerBlock("hit")).put(new TriggerBlock("crit"));
+        Template t = new Template(5).put(new TriggerBlock("hit", 1.0)).put(new TriggerBlock("crit", 0.5));
         assertEquals("crit", t.trigger().orElseThrow().id());
     }
 
     @Test
     void clearRemovesBlock() {
-        Template t = new Template(5).put(new TriggerBlock("hit")).put(new TargetBlock(Target.VICTIM));
+        Template t = new Template(5).put(new TriggerBlock("hit", 1.0)).put(new TargetBlock(Target.VICTIM));
         t.clear(BlockType.TRIGGER);
         assertTrue(t.trigger().isEmpty());
         assertTrue(t.target().isPresent());
@@ -68,7 +63,7 @@ class TemplateTest {
     @Test
     void resolvedCarriesTargetAndValue() {
         Template t = new Template(5)
-                .put(new TriggerBlock("hit"))
+                .put(new TriggerBlock("hit", 1.0))
                 .put(new EffectBlock("ignite", 1.0))
                 .put(new TargetBlock(Target.VICTIM))
                 .put(new ValueBlock(3));
@@ -88,7 +83,9 @@ class TemplateTest {
         assertThrows(IllegalArgumentException.class, () -> new ValueBlock(Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> new EffectBlock("x", 0));
         assertThrows(IllegalArgumentException.class, () -> new EffectBlock("x", -1));
-        assertThrows(IllegalArgumentException.class, () -> new TriggerBlock(" "));
+        assertThrows(IllegalArgumentException.class, () -> new TriggerBlock(" ", 1.0));
+        assertThrows(IllegalArgumentException.class, () -> new TriggerBlock("x", 1.5));
+        assertThrows(IllegalArgumentException.class, () -> new TriggerBlock("x", -0.1));
         assertThrows(NullPointerException.class, () -> new Template(5).put(null));
     }
 }

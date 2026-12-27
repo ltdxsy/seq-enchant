@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SequenceSlotTest {
     private static Template withTrigger(String trigger) {
-        return new Template(5).put(new TriggerBlock(trigger));
+        return new Template(5).put(new TriggerBlock(trigger, 1.0));
     }
 
     private static List<String> triggers(SequenceSlot slot) {

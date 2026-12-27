@@ -64,24 +64,13 @@ public final class Template {
         return Optional.ofNullable(value);
     }
 
-    /** 效果量 = 数值 × 效果组块系数；缺效果或缺数值时为 0。 */
+    /** 效果量 = 数值 × 效果组块系数 × 触发条件系数；缺效果或缺数值时为 0。 */
     public double effectAmount() {
         if (effect == null || value == null) {
             return 0.0;
         }
-        return value.amount() * effect.coefficient();
-    }
-
-    /** 按效果量与质量比较，给出本次触发的过载档位。 */
-    public Overload overload() {
-        double amount = effectAmount();
-        if (amount > quality * 1.5) {
-            return Overload.DESTROYED;
-        }
-        if (amount > quality) {
-            return Overload.DAMAGED;
-        }
-        return Overload.NORMAL;
+        double triggerCoefficient = trigger == null ? 1.0 : trigger.coefficient();
+        return value.amount() * effect.coefficient() * triggerCoefficient;
     }
 
     /** 询问视图：空框按默认代入。 */
