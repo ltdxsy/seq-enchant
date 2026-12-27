@@ -1,0 +1,98 @@
+package dev.ltdxsy.seqenchant.core;
+
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * 模板：四个框（触发条件/效果/目标/数值，每框至多 1 个对应型组块）+ 质量。
+ * 同一框再放一块为覆盖。
+ */
+public final class Template {
+    private final double quality;
+    private TriggerBlock trigger;
+    private EffectBlock effect;
+    private TargetBlock target;
+    private ValueBlock value;
+
+    public Template(double quality) {
+        if (!(quality > 0) || Double.isInfinite(quality)) {
+            throw new IllegalArgumentException("quality must be finite and > 0");
+        }
+        this.quality = quality;
+    }
+
+    public double quality() {
+        return quality;
+    }
+
+    /** 按组块类型放入对应框；同类型已有则覆盖。 */
+    public Template put(Block block) {
+        Objects.requireNonNull(block, "block");
+        switch (block) {
+            case TriggerBlock t -> trigger = t;
+            case EffectBlock e -> effect = e;
+            case TargetBlock t -> target = t;
+            case ValueBlock v -> value = v;
+        }
+        return this;
+    }
+
+    public Template clear(BlockType type) {
+        Objects.requireNonNull(type, "type");
+        switch (type) {
+            case TRIGGER -> trigger = null;
+            case EFFECT -> effect = null;
+            case TARGET -> target = null;
+            case VALUE -> value = null;
+        }
+        return this;
+    }
+
+    public Optional<TriggerBlock> trigger() {
+        return Optional.ofNullable(trigger);
+    }
+
+    public Optional<EffectBlock> effect() {
+        return Optional.ofNullable(effect);
+    }
+
+    public Optional<TargetBlock> target() {
+        return Optional.ofNullable(target);
+    }
+
+    public Optional<ValueBlock> value() {
+        return Optional.ofNullable(value);
+    }
+
+    /** 效果量 = 数值 × 效果组块系数；缺效果或缺数值时为 0。 */
+    public double effectAmount() {
+        if (effect == null || value == null) {
+            return 0.0;
+        }
+        return value.amount() * effect.coefficient();
+    }
+
+    /** 按效果量与质量比较，给出本次触发的过载档位。 */
+    public Overload overload() {
+        double amount = effectAmount();
+        if (amount > quality * 1.5) {
+            return Overload.DESTROYED;
+        }
+        if (amount > quality) {
+            return Overload.DAMAGED;
+        }
+        return Overload.NORMAL;
+    }
+
+    /** 询问视图：空框按默认代入。 */
+    public ResolvedTemplate resolve() {
+        return new ResolvedTemplate(
+                trigger(),
+                effect(),
+                target(),
+                value == null ? 0.0 : value.amount(),
+                quality,
+                effectAmount()
+        );
+    }
+}
