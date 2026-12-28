@@ -108,23 +108,14 @@ public final class EffectExecutor {
                     useOffhandOn(world, player, entity);
                 }
             }
-            case "give_hand_item" -> {
-                if (entity != null && canHoldItem(entity)) {
-                    ItemStack off = player.getOffHandStack();
-                    if (!off.isEmpty()) {
-                        ItemStack existing = entity.getEquippedStack(EquipmentSlot.MAINHAND);
-                        entity.equipStack(EquipmentSlot.MAINHAND, off.copy());
-                        if (!existing.isEmpty()) {
-                            boolean stored = false;
-                            if (entity instanceof ServerPlayerEntity targetPlayer) {
-                                stored = targetPlayer.getInventory().insertStack(existing);
-                            }
-                            if (!stored) {
-                                entity.dropStack(world, existing);
-                            }
-                        }
-                        off.decrement(1);
-                    }
+            case "give_item_mainhand" -> {
+                if (entity != null) {
+                    giveHandItem(world, player, entity, EquipmentSlot.MAINHAND);
+                }
+            }
+            case "give_item_offhand" -> {
+                if (entity != null) {
+                    giveHandItem(world, player, entity, EquipmentSlot.OFFHAND);
                 }
             }
             case "durability_armor" -> {
@@ -254,6 +245,29 @@ public final class EffectExecutor {
         if (!result.isAccepted()) {
             off.useOnEntity(player, entity, Hand.OFF_HAND);
         }
+    }
+
+    /** 把施术者副手物品塞进目标的主手或副手：能放才放（见 canHoldItem）；原有物品塞背包（玩家）或掉落。 */
+    private static void giveHandItem(ServerWorld world, ServerPlayerEntity player, LivingEntity entity, EquipmentSlot hand) {
+        if (!canHoldItem(entity)) {
+            return;
+        }
+        ItemStack off = player.getOffHandStack();
+        if (off.isEmpty()) {
+            return;
+        }
+        ItemStack existing = entity.getEquippedStack(hand);
+        entity.equipStack(hand, off.copy());
+        if (!existing.isEmpty()) {
+            boolean stored = false;
+            if (entity instanceof ServerPlayerEntity targetPlayer) {
+                stored = targetPlayer.getInventory().insertStack(existing);
+            }
+            if (!stored) {
+                entity.dropStack(world, existing);
+            }
+        }
+        off.decrement(1);
     }
 
     /** 能把手持物品塞进去的目标：玩家，或 canPickUpLoot 的生物（僵尸/骷髅等）；其余不放。 */

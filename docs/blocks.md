@@ -72,7 +72,8 @@
 | leech | 比例 | 回复「本次已造成伤害 × 比例」的自身生命 |
 | lightning | 道数 | 召唤 N 道闪电劈中目标 |
 | use_offhand | — | 用施术者副手物品对目标使用（见下方说明） |
-| give_hand_item | — | 强制把施术者副手物品塞进目标主手；原有手物品尝试放入目标背包（玩家），放不下/无背包则掉落；生物只有 canPickUpLoot 的（僵尸/骷髅等）才放，放不了就不放 |
+| give_item_mainhand | — | 强制把施术者副手物品塞进目标主手；原有主手物品尝试放入目标背包（玩家），放不下/无背包则掉落；生物只有 canPickUpLoot 的（僵尸/骷髅等）才放，放不了就不放 |
+| give_item_offhand | — | 同上，但塞进目标副手 |
 | durability_armor | 耐久点 | 目标四件盔甲各扣 N 点耐久 |
 | durability_mainhand | 耐久点 | 目标主手物品扣 N 点耐久 |
 | durability_offhand | 耐久点 | 目标副手物品扣 N 点耐久 |
@@ -94,7 +95,7 @@
 
 设数值组块总值 V（常量：V = 给定数字；状态变量：V = 状态值 × baseScale × 质量 / 10）。
 效果量 A = V × 效果组块系数；所需费用 N = A × 触发条件系数。
-其中 use_offhand / give_hand_item 的 A 再乘「64 / 副手物品最大堆叠数」（64 = 所有物品的最大堆叠数，配置在 ValueConfig.maxStackBase）：64 堆叠的物品 ×1，16 堆叠 ×4，不可堆叠（最大 1）×64。
+其中 use_offhand / give_item_mainhand / give_item_offhand 的 A 再乘「64 / 副手物品最大堆叠数」（64 = 所有物品的最大堆叠数，配置在 ValueConfig.maxStackBase）：64 堆叠的物品 ×1，16 堆叠 ×4，不可堆叠（最大 1）×64。
 各效果里 A 的用法：
 
 | 效果 | 算式 |

@@ -130,9 +130,15 @@ class TemplateTest {
 
         Template give = new Template(10)
                 .put(new TriggerBlock("hit", 1.0))
-                .put(new EffectBlock("give_hand_item", 1.0))
+                .put(new EffectBlock("give_item_mainhand", 1.0))
                 .put(ValueBlock.constant(1));
         assertEquals(64.0, give.effectAmount(unstackable, ValueConfig.DEFAULT), EPS);
+
+        Template giveOff = new Template(10)
+                .put(new TriggerBlock("hit", 1.0))
+                .put(new EffectBlock("give_item_offhand", 1.0))
+                .put(ValueBlock.constant(1));
+        assertEquals(64.0, giveOff.effectAmount(unstackable, ValueConfig.DEFAULT), EPS);
 
         Template damage = new Template(10)
                 .put(new TriggerBlock("hit", 1.0))
