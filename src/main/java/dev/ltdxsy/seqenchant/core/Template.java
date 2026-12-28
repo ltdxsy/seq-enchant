@@ -94,12 +94,20 @@ public final class Template {
         return Optional.ofNullable(value);
     }
 
-    /** 效果量 A = 数值 × 效果组块系数；缺效果或缺数值时为 0。 */
+    /** 效果量 A = 数值 × 效果组块系数；缺效果或缺数值时为 0。use_offhand / give_hand_item 再乘 64 / 副手物品最大堆叠数。 */
     public double effectAmount(Context ctx, ValueConfig config) {
         if (effect == null || value == null) {
             return 0.0;
         }
-        return value.resolve(ctx, config) * effect.coefficient();
+        double amount = value.resolve(ctx, config) * effect.coefficient();
+        if (ctx.offhandMaxStack() > 0 && offhandScaled(effect.id())) {
+            amount *= config.maxStackBase() / ctx.offhandMaxStack();
+        }
+        return amount;
+    }
+
+    private static boolean offhandScaled(String effectId) {
+        return "use_offhand".equals(effectId) || "give_hand_item".equals(effectId);
     }
 
     /** 无上下文版本（常量数值时结果准确；状态变量按零上下文求值）。 */

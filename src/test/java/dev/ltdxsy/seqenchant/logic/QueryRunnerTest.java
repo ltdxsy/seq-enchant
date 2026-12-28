@@ -163,8 +163,8 @@ class QueryRunnerTest {
                 .put(new TargetBlock(Target.VICTIM))
                 .put(ValueBlock.stateValue(Side.VICTIM, "max_hp", 10.0));
         SequenceSlot slot = new SequenceSlot().add(t);
-        Context poisoned = new Context(20, 20, 0, 10, 20, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of("poisoned"));
-        Context healthy = new Context(20, 20, 0, 10, 20, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of());
+        Context poisoned = new Context(20, 20, 0, 10, 20, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of("poisoned"), 0);
+        Context healthy = new Context(20, 20, 0, 10, 20, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of(), 0);
         List<TemplateOutcome> out = QueryRunner.run(slot, 100, TriggerEvaluator.predicate(java.util.Set.of("hit"), poisoned), poisoned, ValueConfig.DEFAULT);
         assertEquals(TemplateOutcome.Kind.SETTLED, out.get(0).kind());
         assertEquals(2.0, out.get(0).consumed(), EPS);

@@ -15,7 +15,7 @@ class TriggerEvaluatorTest {
             5, 0,
             0, 0,
             Set.of("sneaking"),
-            Set.of("poisoned", "in_water"));
+            Set.of("poisoned", "in_water"), 0);
 
     @Test
     void eventTriggersUseFiredEventsSet() {
@@ -35,11 +35,11 @@ class TriggerEvaluatorTest {
 
     @Test
     void lowHpBoundary() {
-        Context c = new Context(5, 20, 0, 5, 20, 0, 0, 0, 0, Set.of(), Set.of());
+        Context c = new Context(5, 20, 0, 5, 20, 0, 0, 0, 0, Set.of(), Set.of(), 0);
         assertTrue(TriggerEvaluator.fires("A.low_hp", Set.of(), c));
         assertFalse(TriggerEvaluator.fires("A.low_hp", Set.of(), CTX));
         assertFalse(TriggerEvaluator.fires("A.full_hp", Set.of(), c));
-        assertTrue(TriggerEvaluator.fires("A.full_hp", Set.of(), new Context(20, 20, 0, 0, 0, 0, 0, 0, 0, Set.of(), Set.of())));
+        assertTrue(TriggerEvaluator.fires("A.full_hp", Set.of(), new Context(20, 20, 0, 0, 0, 0, 0, 0, 0, Set.of(), Set.of(), 0)));
     }
 
     @Test

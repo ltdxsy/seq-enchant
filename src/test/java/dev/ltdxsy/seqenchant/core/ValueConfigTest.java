@@ -18,7 +18,7 @@ class ValueConfigTest {
             5, 3,
             0, 2,
             Set.of(),
-            Set.of());
+            Set.of(), 0);
 
     @Test
     void defaultBaseScales() {
@@ -44,8 +44,10 @@ class ValueConfigTest {
 
     @Test
     void invalidConfigRejected() {
-        assertThrows(NullPointerException.class, () -> new ValueConfig(null, 10));
-        assertThrows(IllegalArgumentException.class, () -> new ValueConfig(Map.of(), 0));
-        assertThrows(IllegalArgumentException.class, () -> new ValueConfig(Map.of(), -1));
+        assertThrows(NullPointerException.class, () -> new ValueConfig(null, 10, 64));
+        assertThrows(IllegalArgumentException.class, () -> new ValueConfig(Map.of(), 0, 64));
+        assertThrows(IllegalArgumentException.class, () -> new ValueConfig(Map.of(), -1, 64));
+        assertThrows(IllegalArgumentException.class, () -> new ValueConfig(Map.of(), 10, 0));
+        assertThrows(IllegalArgumentException.class, () -> new ValueConfig(Map.of(), 10, -1));
     }
 }

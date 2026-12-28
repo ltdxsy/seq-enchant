@@ -77,7 +77,7 @@ class TemplateTest {
 
     @Test
     void stateValueResolvesWithContextAndQuality() {
-        Context ctx = new Context(20, 20, 30, 15, 20, 5, 0, 0, 0, java.util.Set.of(), java.util.Set.of());
+        Context ctx = new Context(20, 20, 30, 15, 20, 5, 0, 0, 0, java.util.Set.of(), java.util.Set.of(), 0);
         Template t = new Template(10)
                 .put(new TriggerBlock("hit", 1.0))
                 .put(new EffectBlock("ignite", 1.0))
@@ -112,6 +112,33 @@ class TemplateTest {
         assertEquals(TemplateState.DESTROYED, t.state());
         t.markDamaged();
         assertEquals(TemplateState.DESTROYED, t.state());
+    }
+
+    @Test
+    void offhandEffectsScaleWithMaxStack() {
+        Context fullStack = new Context(0, 0, 0, 0, 0, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of(), 64);
+        Context sixteen = new Context(0, 0, 0, 0, 0, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of(), 16);
+        Context unstackable = new Context(0, 0, 0, 0, 0, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of(), 1);
+        Template t = new Template(10)
+                .put(new TriggerBlock("hit", 1.0))
+                .put(new EffectBlock("use_offhand", 1.0))
+                .put(ValueBlock.constant(1));
+        assertEquals(1.0, t.effectAmount(fullStack, ValueConfig.DEFAULT), EPS);
+        assertEquals(4.0, t.effectAmount(sixteen, ValueConfig.DEFAULT), EPS);
+        assertEquals(64.0, t.effectAmount(unstackable, ValueConfig.DEFAULT), EPS);
+        assertEquals(64.0, t.neededCost(unstackable, ValueConfig.DEFAULT), EPS);
+
+        Template give = new Template(10)
+                .put(new TriggerBlock("hit", 1.0))
+                .put(new EffectBlock("give_hand_item", 1.0))
+                .put(ValueBlock.constant(1));
+        assertEquals(64.0, give.effectAmount(unstackable, ValueConfig.DEFAULT), EPS);
+
+        Template damage = new Template(10)
+                .put(new TriggerBlock("hit", 1.0))
+                .put(new EffectBlock("damage", 1.0))
+                .put(ValueBlock.constant(1));
+        assertEquals(1.0, damage.effectAmount(unstackable, ValueConfig.DEFAULT), EPS);
     }
 
     @Test

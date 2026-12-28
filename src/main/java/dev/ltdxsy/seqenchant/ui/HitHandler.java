@@ -112,12 +112,14 @@ public final class HitHandler {
     }
 
     private static Context buildContext(ServerPlayerEntity player, LivingEntity other, float attackDamage) {
+        ItemStack offhand = player.getOffHandStack();
+        int offhandMaxStack = offhand.isEmpty() ? 64 : offhand.getMaxCount();
         return new Context(
                 player.getHealth(), player.getMaxHealth(), player.experienceLevel,
                 other.getHealth(), other.getMaxHealth(),
                 attackDamage, player.fallDistance,
                 player.getStatusEffects().size(), other.getStatusEffects().size(),
-                states(player), states(other)
+                states(player), states(other), offhandMaxStack
         );
     }
 

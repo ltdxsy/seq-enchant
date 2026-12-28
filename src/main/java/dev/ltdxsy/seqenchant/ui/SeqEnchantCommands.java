@@ -472,11 +472,12 @@ public final class SeqEnchantCommands {
         if (player.getFrozenTicks() > 0) {
             states.add("frozen");
         }
+        ItemStack offhand = player.getOffHandStack();
         return new Context(
                 player.getHealth(), player.getMaxHealth(), player.experienceLevel,
                 0, 0, attackDamage, player.fallDistance,
                 player.getStatusEffects().size(), 0,
-                states, Set.of());
+                states, Set.of(), offhand.isEmpty() ? 64 : offhand.getMaxCount());
     }
 
     private static void removeItems(ServerPlayerEntity player, Item item, int count) {

@@ -17,9 +17,10 @@ public record Context(
         int attackerStatusCount,
         int victimStatusCount,
         Set<String> attackerStates,
-        Set<String> victimStates
+        Set<String> victimStates,
+        int offhandMaxStack
 ) {
-    public static final Context ZERO = new Context(0, 0, 0, 0, 0, 0, 0, 0, 0, Set.of(), Set.of());
+    public static final Context ZERO = new Context(0, 0, 0, 0, 0, 0, 0, 0, 0, Set.of(), Set.of(), 0);
 
     public Context {
         if (attackerStates == null || victimStates == null) {
