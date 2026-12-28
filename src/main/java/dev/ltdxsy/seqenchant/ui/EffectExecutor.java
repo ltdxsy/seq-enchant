@@ -10,8 +10,12 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ConsumableComponent;
+import net.minecraft.component.type.EquippableComponent;
 import net.minecraft.component.type.FoodComponent;
 import net.minecraft.component.type.PotionContentsComponent;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LightningEntity;
@@ -25,6 +29,7 @@ import net.minecraft.item.Items;
 import net.minecraft.item.LingeringPotionItem;
 import net.minecraft.item.PotionItem;
 import net.minecraft.item.SplashPotionItem;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
@@ -165,6 +170,28 @@ public final class EffectExecutor {
             off.decrement(1);
             return;
         }
+        EquippableComponent equippable = off.get(DataComponentTypes.EQUIPPABLE);
+        if (equippable != null && isArmorSlot(equippable.slot())) {
+            EquipmentSlot slot = equippable.slot();
+            ItemStack existing = entity.getEquippedStack(slot);
+            if (entity instanceof ServerPlayerEntity targetPlayer) {
+                if (!existing.isEmpty() && hasBindingCurse(existing)) {
+                    return;
+                }
+                entity.equipStack(slot, off.copy());
+                if (!existing.isEmpty() && !targetPlayer.getInventory().insertStack(existing)) {
+                    targetPlayer.dropStack(world, existing);
+                }
+                off.decrement(1);
+            } else {
+                if (!existing.isEmpty()) {
+                    entity.dropStack(world, existing);
+                }
+                entity.equipStack(slot, off.copy());
+                off.decrement(1);
+            }
+            return;
+        }
         if (off.getItem() instanceof BlockItem blockItem) {
             BlockPos legs = entity.getBlockPos();
             BlockPos place = world.getBlockState(legs).isReplaceable() ? legs : legs.up();
@@ -187,6 +214,20 @@ public final class EffectExecutor {
         if (!result.isAccepted()) {
             off.useOnEntity(player, entity, Hand.OFF_HAND);
         }
+    }
+
+    private static boolean isArmorSlot(EquipmentSlot slot) {
+        return slot == EquipmentSlot.HEAD || slot == EquipmentSlot.CHEST
+                || slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET;
+    }
+
+    private static boolean hasBindingCurse(ItemStack stack) {
+        for (RegistryEntry<Enchantment> entry : EnchantmentHelper.getEnchantments(stack).getEnchantments()) {
+            if (entry.matchesKey(Enchantments.BINDING_CURSE)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void damageSlot(LivingEntity entity, EquipmentSlot slot, double amount) {
