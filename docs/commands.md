@@ -7,7 +7,7 @@
 
 - `/seqenchant template give [quality]` — 给一个空模板（默认质量 10）
 - `/seqenchant template set trigger <id> <coeff>` — 触发条件组块：事件型如 hit 1.0、crit 0.5；状态型如 A.poisoned、V.in_water
-- `/seqenchant template set effect <id> <coeff>` — 效果组块（damage/ignite/knockback/heal/leech/lightning/use_offhand/durability_armor/durability_mainhand/durability_offhand）
+- `/seqenchant template set effect <id> <coeff>` — 效果组块（damage/ignite/knockback/heal/leech/lightning/use_offhand/give_hand_item/durability_armor/durability_mainhand/durability_offhand）
 - `/seqenchant template set target <A|V|P|B|I>` — 目标组块（也接受全名 ATTACKER / VICTIM / HIT_POINT / HIT_BLOCK / ITEM）
 - `/seqenchant template set value <value> [quality]` — 数值组块：数字常量，或状态变量（如 V.max_hp、A.exp_level），变量可带质量（默认 10）
 - `/seqenchant template clear <trigger|effect|target|value>`

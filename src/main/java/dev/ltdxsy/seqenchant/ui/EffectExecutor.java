@@ -23,6 +23,8 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.projectile.thrown.LingeringPotionEntity;
 import net.minecraft.entity.projectile.thrown.SplashPotionEntity;
+import net.minecraft.fluid.FluidState;
+import net.minecraft.fluid.Fluids;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -103,6 +105,25 @@ public final class EffectExecutor {
             case "use_offhand" -> {
                 if (entity != null) {
                     useOffhandOn(world, player, entity);
+                }
+            }
+            case "give_hand_item" -> {
+                if (entity != null) {
+                    ItemStack off = player.getOffHandStack();
+                    if (!off.isEmpty()) {
+                        ItemStack existing = entity.getEquippedStack(EquipmentSlot.MAINHAND);
+                        entity.equipStack(EquipmentSlot.MAINHAND, off.copy());
+                        if (!existing.isEmpty()) {
+                            boolean stored = false;
+                            if (entity instanceof ServerPlayerEntity targetPlayer) {
+                                stored = targetPlayer.getInventory().insertStack(existing);
+                            }
+                            if (!stored) {
+                                entity.dropStack(world, existing);
+                            }
+                        }
+                        off.decrement(1);
+                    }
                 }
             }
             case "durability_armor" -> {
@@ -189,6 +210,24 @@ public final class EffectExecutor {
                 }
                 entity.equipStack(slot, off.copy());
                 off.decrement(1);
+            }
+            return;
+        }
+        if (off.isOf(Items.BUCKET)) {
+            ActionResult milk = player.interact(entity, Hand.OFF_HAND);
+            if (milk.isAccepted()) {
+                return;
+            }
+            BlockPos legs = entity.getBlockPos();
+            FluidState fluidState = world.getFluidState(legs);
+            if (fluidState.isStill()) {
+                if (fluidState.getFluid() == Fluids.WATER) {
+                    world.setBlockState(legs, Blocks.AIR.getDefaultState());
+                    player.setStackInHand(Hand.OFF_HAND, new ItemStack(Items.WATER_BUCKET));
+                } else if (fluidState.getFluid() == Fluids.LAVA) {
+                    world.setBlockState(legs, Blocks.AIR.getDefaultState());
+                    player.setStackInHand(Hand.OFF_HAND, new ItemStack(Items.LAVA_BUCKET));
+                }
             }
             return;
         }
