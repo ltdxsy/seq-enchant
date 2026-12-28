@@ -22,6 +22,7 @@ import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
 import net.minecraft.entity.projectile.thrown.LingeringPotionEntity;
 import net.minecraft.entity.projectile.thrown.SplashPotionEntity;
 import net.minecraft.fluid.FluidState;
@@ -164,6 +165,13 @@ public final class EffectExecutor {
         if (off.isOf(Items.MILK_BUCKET)) {
             entity.clearStatusEffects();
             player.setStackInHand(Hand.OFF_HAND, new ItemStack(Items.BUCKET));
+            return;
+        }
+        if (off.isOf(Items.ENDER_PEARL)) {
+            EnderPearlEntity pearl = new EnderPearlEntity(world, player, off.copy());
+            pearl.refreshPositionAfterTeleport(entity.getX(), entity.getY(), entity.getZ());
+            world.spawnEntity(pearl);
+            off.decrement(1);
             return;
         }
         if (off.getItem() instanceof SplashPotionItem || off.getItem() instanceof LingeringPotionItem) {
