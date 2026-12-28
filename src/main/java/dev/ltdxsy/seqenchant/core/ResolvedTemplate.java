@@ -12,7 +12,8 @@ public record ResolvedTemplate(
         Optional<TargetBlock> target,
         double value,
         double quality,
-        double effectAmount
+        double effectAmount,
+        double neededCost
 ) {
     /** 触发条件为空 → 不触发 → 该模板被跳过。 */
     public boolean skipped() {

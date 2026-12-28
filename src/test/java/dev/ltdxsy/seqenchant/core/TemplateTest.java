@@ -38,12 +38,13 @@ class TemplateTest {
     }
 
     @Test
-    void triggerCoefficientScalesEffectAmount() {
+    void triggerCoefficientScalesNeededCost() {
         Template t = new Template(10)
                 .put(new TriggerBlock("crit", 0.5))
                 .put(new EffectBlock("ignite", 2.0))
                 .put(ValueBlock.constant(4));
-        assertEquals(4.0, t.effectAmount(), EPS);
+        assertEquals(8.0, t.effectAmount(), EPS);
+        assertEquals(4.0, t.neededCost(), EPS);
     }
 
     @Test

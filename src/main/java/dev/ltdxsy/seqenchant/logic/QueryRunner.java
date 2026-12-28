@@ -52,7 +52,7 @@ public final class QueryRunner {
                 outcomes.add(TemplateOutcome.noop(i));
                 continue;
             }
-            SettlementResult s = Settlement.settle(pool, r.effectAmount(), r.quality());
+            SettlementResult s = Settlement.settle(pool, r.neededCost(), r.quality());
             pool -= s.consumed();
             if (s.overload() == Overload.DAMAGED) {
                 template.markDamaged();

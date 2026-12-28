@@ -146,6 +146,7 @@ public final class SeqEnchantCommands {
         sb.append(" 目标=").append(t.target().map(b -> b.target().name()).orElse("空"));
         sb.append(" 数值=").append(t.value().map(SeqEnchantCommands::describeValue).orElse("0"));
         sb.append(" 效果量=").append(fmt(t.effectAmount()));
+        sb.append(" 费用=").append(fmt(t.neededCost()));
         return sb.toString();
     }
 
