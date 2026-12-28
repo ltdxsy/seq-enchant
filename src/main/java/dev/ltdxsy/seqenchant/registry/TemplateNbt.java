@@ -2,6 +2,7 @@ package dev.ltdxsy.seqenchant.registry;
 
 import dev.ltdxsy.seqenchant.core.EffectBlock;
 import dev.ltdxsy.seqenchant.core.SequenceSlot;
+import dev.ltdxsy.seqenchant.core.Side;
 import dev.ltdxsy.seqenchant.core.Target;
 import dev.ltdxsy.seqenchant.core.TargetBlock;
 import dev.ltdxsy.seqenchant.core.Template;
@@ -37,7 +38,15 @@ public final class TemplateNbt {
             n.putDouble("effect_coeff", b.coefficient());
         });
         t.target().ifPresent(b -> n.putString("target", b.target().name()));
-        t.value().ifPresent(b -> n.putDouble("value", b.amount()));
+        t.value().ifPresent(b -> {
+            if (b instanceof ValueBlock.Constant c) {
+                n.putDouble("value", c.amount());
+            } else if (b instanceof ValueBlock.StateValue s) {
+                n.putString("value_side", s.side().shortName());
+                n.putString("value_state", s.state());
+                n.putDouble("value_quality", s.quality());
+            }
+        });
         return n;
     }
 
@@ -52,8 +61,14 @@ public final class TemplateNbt {
         if (n.contains("target")) {
             t.put(new TargetBlock(Target.valueOf(n.getString("target", "VICTIM"))));
         }
-        if (n.contains("value")) {
-            t.put(new ValueBlock(n.getDouble("value", 0.0)));
+        if (n.contains("value_state")) {
+            Side side = Side.parse(n.getString("value_side", "A"));
+            t.put(ValueBlock.stateValue(
+                    side == null ? Side.ATTACKER : side,
+                    n.getString("value_state", "hp"),
+                    n.getDouble("value_quality", 10.0)));
+        } else if (n.contains("value")) {
+            t.put(ValueBlock.constant(n.getDouble("value", 0.0)));
         }
         switch (n.getString("state", "NORMAL")) {
             case "DAMAGED" -> t.markDamaged();

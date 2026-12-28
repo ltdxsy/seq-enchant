@@ -26,7 +26,7 @@ class TemplateTest {
 
     @Test
     void effectAmountIsValueTimesCoefficient() {
-        Template t = new Template(10).put(new EffectBlock("ignite", 1.5)).put(new ValueBlock(4));
+        Template t = new Template(10).put(new EffectBlock("ignite", 1.5)).put(ValueBlock.constant(4));
         assertEquals(6.0, t.effectAmount(), EPS);
         assertEquals(6.0, t.resolve().effectAmount(), EPS);
     }
@@ -42,7 +42,7 @@ class TemplateTest {
         Template t = new Template(10)
                 .put(new TriggerBlock("crit", 0.5))
                 .put(new EffectBlock("ignite", 2.0))
-                .put(new ValueBlock(4));
+                .put(ValueBlock.constant(4));
         assertEquals(4.0, t.effectAmount(), EPS);
     }
 
@@ -66,12 +66,35 @@ class TemplateTest {
                 .put(new TriggerBlock("hit", 1.0))
                 .put(new EffectBlock("ignite", 1.0))
                 .put(new TargetBlock(Target.VICTIM))
-                .put(new ValueBlock(3));
+                .put(ValueBlock.constant(3));
         ResolvedTemplate r = t.resolve();
         assertFalse(r.skipped());
         assertEquals(Target.VICTIM, r.target().orElseThrow().target());
         assertEquals(3.0, r.value(), EPS);
         assertEquals(5.0, r.quality(), EPS);
+    }
+
+    @Test
+    void stateValueResolvesWithContextAndQuality() {
+        Context ctx = new Context(20, 20, 30, 15, 20, 5, 0, 0, 0, java.util.Set.of(), java.util.Set.of());
+        Template t = new Template(10)
+                .put(new TriggerBlock("hit", 1.0))
+                .put(new EffectBlock("ignite", 1.0))
+                .put(ValueBlock.stateValue(Side.VICTIM, "hp", 10.0));
+        assertEquals(1.5, t.effectAmount(ctx, ValueConfig.DEFAULT), EPS);
+        t.put(ValueBlock.stateValue(Side.VICTIM, "max_hp", 10.0));
+        assertEquals(2.0, t.effectAmount(ctx, ValueConfig.DEFAULT), EPS);
+        t.put(ValueBlock.stateValue(Side.VICTIM, "missing_hp", 20.0));
+        assertEquals(1.0, t.effectAmount(ctx, ValueConfig.DEFAULT), EPS);
+        t.put(ValueBlock.stateValue(Side.ATTACKER, "exp_level", 10.0));
+        assertEquals(30.0, t.effectAmount(ctx, ValueConfig.DEFAULT), EPS);
+    }
+
+    @Test
+    void invalidStateValueRejected() {
+        assertThrows(IllegalArgumentException.class, () -> ValueBlock.stateValue(Side.VICTIM, "hp", 0));
+        assertThrows(IllegalArgumentException.class, () -> ValueBlock.stateValue(Side.VICTIM, " ", 10));
+        assertThrows(NullPointerException.class, () -> ValueBlock.stateValue(null, "hp", 10));
     }
 
     @Test
@@ -95,8 +118,8 @@ class TemplateTest {
         assertThrows(IllegalArgumentException.class, () -> new Template(0));
         assertThrows(IllegalArgumentException.class, () -> new Template(-1));
         assertThrows(IllegalArgumentException.class, () -> new Template(Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> new ValueBlock(-0.1));
-        assertThrows(IllegalArgumentException.class, () -> new ValueBlock(Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> ValueBlock.constant(-0.1));
+        assertThrows(IllegalArgumentException.class, () -> ValueBlock.constant(Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> new EffectBlock("x", 0));
         assertThrows(IllegalArgumentException.class, () -> new EffectBlock("x", -1));
         assertThrows(IllegalArgumentException.class, () -> new TriggerBlock(" ", 1.0));

@@ -1,0 +1,79 @@
+# 组块词条表（v0）
+
+四型组块：触发条件、效果、目标、数值。模板四个框各装 1 个对应型组块。
+缩放/系数为占位值（2026-12-27），后续可调。
+
+## 一、触发条件组块
+
+### 事件型（无点号 id）
+| id | 含义 | 建议系数 |
+|---|---|---|
+| hit | 每次命中 | 1.0 |
+| crit | 暴击 | 0.5 |
+| kill | 击杀 | 0.4 |
+| hurt | 玩家受击（受击分支） | 0.6 |
+| sneak_attack | 潜行时命中 | 0.3 |
+| sprint_hit | 疾跑命中 | 0.5 |
+| falling | 下落中命中 | 0.5 |
+
+### 状态型（id 为 `<A|V>.<状态>`）
+| 状态 | 含义 |
+|---|---|
+| poisoned | 中毒 |
+| burning | 着火 |
+| in_water | 在水/雨中 |
+| low_hp | 生命 < 上限 30% |
+| full_hp | 满血 |
+| dead | 已死亡 |
+| frozen | 被冰冻 |
+| sneaking | 潜行中 |
+| on_ground | 在地面 |
+
+例：`A.poisoned`、`V.burning`、`A.in_water`、`V.low_hp`。
+
+## 二、目标组块
+
+| id | 名称 | 说明 |
+|---|---|---|
+| A | ATTACKER | 施术者 |
+| V | VICTIM | 受害者 |
+| P | HIT_POINT | 命中点（暂未用于效果） |
+| B | HIT_BLOCK | 击中的方块：仅击中方块事件有值，命中实体时为空（模板不执行） |
+| I | ITEM | 物品（暂未用于效果） |
+
+## 三、数值组块
+
+### 常量
+数字（如 `4`、`0.5`）。
+
+### 状态变量（`<A|V>.<状态>`，带质量，默认质量 10）
+效果量用值 = 状态原始值 × baseScale × (质量 / 10)。
+
+| 变量 | 含义 | baseScale |
+|---|---|---|
+| hp | 当前生命 | 0.1 |
+| max_hp | 生命上限 | 0.1 |
+| missing_hp | 生命上限 − 当前生命 | 0.1 |
+| exp_level | 经验等级（A） | 1.0 |
+| attack_damage | 本次已造成伤害 | 1.0 |
+| fall_distance | 本次下落距离 | 1.0 |
+| status_count | 身上状态效果种数 | 1.0 |
+
+例：`V.max_hp` 质量 10 → 上限 20 的目标给数值 2.0；质量 20 → 4.0。
+
+## 四、效果组块
+
+| id | 数值含义 | 说明 |
+|---|---|---|
+| damage | 伤害点 | 对目标扣血 |
+| ignite | 秒 | 点燃 |
+| knockback | 击退强度 | 从施术者方向击退 |
+| heal | 生命点 | 治疗目标 |
+| leech | 比例 | 回复「本次已造成伤害 × 比例」的自身生命 |
+| lightning | 道数 | 召唤 N 道闪电劈中目标 |
+| use_offhand | — | 用施术者副手物品对目标使用 |
+| durability_armor | 耐久点 | 目标四件盔甲各扣 N 点耐久 |
+| durability_mainhand | 耐久点 | 目标主手物品扣 N 点耐久 |
+| durability_offhand | 耐久点 | 目标副手物品扣 N 点耐久 |
+
+尚未实现（备选）：apply_effect（状态效果 id）、explosion、launch、dash、pull、teleport、freeze、particle、sound。

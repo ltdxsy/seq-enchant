@@ -5,7 +5,7 @@ Minecraft Fabric mod：用「组块 → 模板 → 序列附魔槽」拼装序�
 - 组块：四种类型——触发条件、效果、目标、数值。
 - 模板：物品，四个框各装 1 个对应型组块，外加质量。
 - 序列附魔槽：武器上 1 个，按顺序容纳多个模板；命中时依次询问模板并结算。
-- 规则口径见 `docs/rules.md`，命令见 `docs/commands.md`，计划见 `docs/PLAN.md`。
+- 规则口径见 `docs/rules.md`，组块词条表见 `docs/blocks.md`，命令见 `docs/commands.md`，计划见 `docs/PLAN.md`。
 
 ## 环境
 

@@ -1,10 +1,12 @@
 package dev.ltdxsy.seqenchant.logic;
 
+import dev.ltdxsy.seqenchant.core.Context;
 import dev.ltdxsy.seqenchant.core.Overload;
 import dev.ltdxsy.seqenchant.core.ResolvedTemplate;
 import dev.ltdxsy.seqenchant.core.SequenceSlot;
 import dev.ltdxsy.seqenchant.core.Template;
 import dev.ltdxsy.seqenchant.core.TriggerBlock;
+import dev.ltdxsy.seqenchant.core.ValueConfig;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,8 +22,15 @@ public final class QueryRunner {
     }
 
     public static List<TemplateOutcome> run(SequenceSlot slot, double availableCost, Predicate<TriggerBlock> triggerFires) {
+        return run(slot, availableCost, triggerFires, Context.ZERO, ValueConfig.DEFAULT);
+    }
+
+    public static List<TemplateOutcome> run(SequenceSlot slot, double availableCost, Predicate<TriggerBlock> triggerFires,
+                                            Context ctx, ValueConfig valueConfig) {
         Objects.requireNonNull(slot, "slot");
         Objects.requireNonNull(triggerFires, "triggerFires");
+        Objects.requireNonNull(ctx, "ctx");
+        Objects.requireNonNull(valueConfig, "valueConfig");
         if (!(availableCost >= 0) || Double.isInfinite(availableCost)) {
             throw new IllegalArgumentException("availableCost must be finite and >= 0");
         }
@@ -34,7 +43,7 @@ public final class QueryRunner {
                 outcomes.add(TemplateOutcome.disabled(i));
                 continue;
             }
-            ResolvedTemplate r = template.resolve();
+            ResolvedTemplate r = template.resolve(ctx, valueConfig);
             if (r.skipped() || !triggerFires.test(r.trigger().orElseThrow())) {
                 outcomes.add(TemplateOutcome.skipped(i));
                 continue;

@@ -1,7 +1,10 @@
 package dev.ltdxsy.seqenchant.logic;
 
+import dev.ltdxsy.seqenchant.core.Context;
 import dev.ltdxsy.seqenchant.core.EffectBlock;
 import dev.ltdxsy.seqenchant.core.Overload;
+import dev.ltdxsy.seqenchant.core.Side;
+import dev.ltdxsy.seqenchant.core.ValueConfig;
 import dev.ltdxsy.seqenchant.core.SequenceSlot;
 import dev.ltdxsy.seqenchant.core.Target;
 import dev.ltdxsy.seqenchant.core.TargetBlock;
@@ -36,7 +39,7 @@ class QueryRunnerTest {
             t.put(new TargetBlock(target));
         }
         if (value >= 0) {
-            t.put(new ValueBlock(value));
+            t.put(ValueBlock.constant(value));
         }
         return t;
     }
@@ -150,6 +153,24 @@ class QueryRunnerTest {
         assertEquals(TemplateState.DESTROYED, t.state());
         List<TemplateOutcome> second = QueryRunner.run(slot, 100, HIT_FIRES);
         assertEquals(TemplateOutcome.Kind.DISABLED, second.get(0).kind());
+    }
+
+    @Test
+    void stateTriggerAndVariableValue() {
+        Template t = new Template(10)
+                .put(new TriggerBlock("V.poisoned", 1.0))
+                .put(new EffectBlock("ignite", 1.0))
+                .put(new TargetBlock(Target.VICTIM))
+                .put(ValueBlock.stateValue(Side.VICTIM, "max_hp", 10.0));
+        SequenceSlot slot = new SequenceSlot().add(t);
+        Context poisoned = new Context(20, 20, 0, 10, 20, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of("poisoned"));
+        Context healthy = new Context(20, 20, 0, 10, 20, 0, 0, 0, 0, java.util.Set.of(), java.util.Set.of());
+        List<TemplateOutcome> out = QueryRunner.run(slot, 100, TriggerEvaluator.predicate(java.util.Set.of("hit"), poisoned), poisoned, ValueConfig.DEFAULT);
+        assertEquals(TemplateOutcome.Kind.SETTLED, out.get(0).kind());
+        assertEquals(2.0, out.get(0).consumed(), EPS);
+        assertTrue(out.get(0).executed());
+        List<TemplateOutcome> out2 = QueryRunner.run(slot, 100, TriggerEvaluator.predicate(java.util.Set.of("hit"), healthy), healthy, ValueConfig.DEFAULT);
+        assertEquals(TemplateOutcome.Kind.SKIPPED, out2.get(0).kind());
     }
 
     @Test

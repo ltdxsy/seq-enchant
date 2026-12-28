@@ -7,14 +7,17 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.ltdxsy.seqenchant.core.BlockType;
+import dev.ltdxsy.seqenchant.core.Context;
 import dev.ltdxsy.seqenchant.core.EffectBlock;
 import dev.ltdxsy.seqenchant.core.SequenceSlot;
+import dev.ltdxsy.seqenchant.core.Side;
 import dev.ltdxsy.seqenchant.core.Target;
 import dev.ltdxsy.seqenchant.core.TargetBlock;
 import dev.ltdxsy.seqenchant.core.Template;
 import dev.ltdxsy.seqenchant.core.TemplateState;
 import dev.ltdxsy.seqenchant.core.TriggerBlock;
 import dev.ltdxsy.seqenchant.core.ValueBlock;
+import dev.ltdxsy.seqenchant.core.ValueConfig;
 import dev.ltdxsy.seqenchant.logic.Maintenance;
 import dev.ltdxsy.seqenchant.logic.MaintenanceConfig;
 import dev.ltdxsy.seqenchant.logic.MaterialTier;
@@ -23,6 +26,7 @@ import dev.ltdxsy.seqenchant.logic.QueryRunner;
 import dev.ltdxsy.seqenchant.logic.Removal;
 import dev.ltdxsy.seqenchant.logic.RemovalConfig;
 import dev.ltdxsy.seqenchant.logic.TemplateOutcome;
+import dev.ltdxsy.seqenchant.logic.TriggerEvaluator;
 import dev.ltdxsy.seqenchant.registry.ModItems;
 import dev.ltdxsy.seqenchant.registry.TemplateNbt;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -34,8 +38,10 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static net.minecraft.server.command.CommandManager.argument;
@@ -74,8 +80,10 @@ public final class SeqEnchantCommands {
                                         .then(argument("target", StringArgumentType.word())
                                                 .executes(SeqEnchantCommands::templateSetTarget)))
                                 .then(literal("value")
-                                        .then(argument("amount", DoubleArgumentType.doubleArg(0.0))
-                                                .executes(SeqEnchantCommands::templateSetValue))))
+                                        .then(argument("value", StringArgumentType.word())
+                                                .executes(ctx -> templateSetValue(ctx, null))
+                                                .then(argument("quality", DoubleArgumentType.doubleArg(0.01))
+                                                        .executes(ctx -> templateSetValue(ctx, DoubleArgumentType.getDouble(ctx, "quality")))))))
                         .then(literal("clear")
                                 .then(argument("field", StringArgumentType.word())
                                         .executes(SeqEnchantCommands::templateClear)))
@@ -100,9 +108,13 @@ public final class SeqEnchantCommands {
                 .then(literal("sim")
                         .then(literal("hit")
                                 .then(argument("trigger", StringArgumentType.word())
-                                        .executes(ctx -> simHit(ctx, null))
+                                        .executes(ctx -> simHit(ctx, null, 0.0))
                                         .then(argument("M", DoubleArgumentType.doubleArg(0.0))
-                                                .executes(ctx -> simHit(ctx, DoubleArgumentType.getDouble(ctx, "M")))))));
+                                                .executes(ctx -> simHit(ctx, DoubleArgumentType.getDouble(ctx, "M"), 0.0))
+                                                .then(argument("attackDamage", DoubleArgumentType.doubleArg(0.0))
+                                                        .executes(ctx -> simHit(ctx,
+                                                                DoubleArgumentType.getDouble(ctx, "M"),
+                                                                DoubleArgumentType.getDouble(ctx, "attackDamage"))))))));
     }
 
     private static String fmt(double v) {
@@ -132,7 +144,7 @@ public final class SeqEnchantCommands {
         sb.append(" 触发=").append(t.trigger().map(b -> b.id() + "(" + fmt(b.coefficient()) + ")").orElse("空"));
         sb.append(" 效果=").append(t.effect().map(b -> b.id() + "(" + fmt(b.coefficient()) + ")").orElse("空"));
         sb.append(" 目标=").append(t.target().map(b -> b.target().name()).orElse("空"));
-        sb.append(" 数值=").append(t.value().map(b -> fmt(b.amount())).orElse("0"));
+        sb.append(" 数值=").append(t.value().map(SeqEnchantCommands::describeValue).orElse("0"));
         sb.append(" 效果量=").append(fmt(t.effectAmount()));
         return sb.toString();
     }
@@ -193,8 +205,9 @@ public final class SeqEnchantCommands {
                 case "A", "ATTACKER" -> Target.ATTACKER;
                 case "V", "VICTIM" -> Target.VICTIM;
                 case "P", "HIT_POINT" -> Target.HIT_POINT;
+                case "B", "HIT_BLOCK" -> Target.HIT_BLOCK;
                 case "I", "ITEM" -> Target.ITEM;
-                default -> throw new IllegalArgumentException("目标必须是 A / V / P / I 或 ATTACKER / VICTIM / HIT_POINT / ITEM");
+                default -> throw new IllegalArgumentException("目标必须是 A / V / P / B / I 或 ATTACKER / VICTIM / HIT_POINT / HIT_BLOCK / ITEM");
             };
             t.put(new TargetBlock(target));
             writeMainTemplate(player, t);
@@ -206,19 +219,54 @@ public final class SeqEnchantCommands {
         }
     }
 
-    private static int templateSetValue(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+    private static int templateSetValue(CommandContext<ServerCommandSource> ctx, Double quality) throws CommandSyntaxException {
         try {
             ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
             Template t = readMainTemplate(ctx);
-            double amount = DoubleArgumentType.getDouble(ctx, "amount");
-            t.put(new ValueBlock(amount));
+            String raw = StringArgumentType.getString(ctx, "value");
+            ValueBlock block = parseValueBlock(raw, quality);
+            t.put(block);
             writeMainTemplate(player, t);
-            ctx.getSource().sendFeedback(() -> Text.literal("已装数值：" + fmt(amount)), false);
+            ctx.getSource().sendFeedback(() -> Text.literal("已装数值：" + describeValue(block)), false);
             return 1;
         } catch (IllegalArgumentException e) {
             ctx.getSource().sendError(Text.literal(e.getMessage()));
             return 0;
         }
+    }
+
+    private static ValueBlock parseValueBlock(String raw, Double quality) {
+        int dot = raw.indexOf('.');
+        if (dot > 0) {
+            Side side = Side.parse(raw.substring(0, dot));
+            if (side == null) {
+                throw new IllegalArgumentException("变量格式为 <A|V>.<状态>，如 V.max_hp、A.exp_level");
+            }
+            String state = raw.substring(dot + 1);
+            if (!ValueConfig.DEFAULT.knows(state)) {
+                throw new IllegalArgumentException("未知的状态变量：" + state + "（可用：" + String.join("、", ValueConfig.DEFAULT.baseScale().keySet()) + "）");
+            }
+            double q = quality == null ? 10.0 : quality;
+            return ValueBlock.stateValue(side, state, q);
+        }
+        double amount;
+        try {
+            amount = Double.parseDouble(raw);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("数值必须是数字，或是 <A|V>.<状态> 形式的变量（如 V.max_hp、A.exp_level）");
+        }
+        if (quality != null) {
+            throw new IllegalArgumentException("常量数值不需要质量参数");
+        }
+        return ValueBlock.constant(amount);
+    }
+
+    private static String describeValue(ValueBlock b) {
+        if (b instanceof ValueBlock.Constant c) {
+            return fmt(c.amount());
+        }
+        ValueBlock.StateValue s = (ValueBlock.StateValue) b;
+        return s.side().shortName() + "." + s.state() + "(质量 " + fmt(s.quality()) + ")";
     }
 
     private static int templateClear(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
@@ -383,14 +431,16 @@ public final class SeqEnchantCommands {
         return 1;
     }
 
-    private static int simHit(CommandContext<ServerCommandSource> ctx, Double mOverride) throws CommandSyntaxException {
+    private static int simHit(CommandContext<ServerCommandSource> ctx, Double mOverride, double attackDamage) throws CommandSyntaxException {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
         String triggerId = StringArgumentType.getString(ctx, "trigger");
         double m = mOverride != null ? mOverride : player.experienceLevel;
         SequenceSlot slot = TemplateNbt.getSlot(player.getMainHandStack());
-        List<TemplateOutcome> outcomes = QueryRunner.run(slot, m, tb -> tb.id().equals(triggerId));
+        Context simCtx = simContext(player, attackDamage);
+        Set<String> events = TriggerEvaluator.isStateTrigger(triggerId) ? Set.of() : Set.of(triggerId);
+        List<TemplateOutcome> outcomes = QueryRunner.run(slot, m, TriggerEvaluator.predicate(events, simCtx), simCtx, ValueConfig.DEFAULT);
         TemplateNbt.setSlot(player.getMainHandStack(), slot);
-        ctx.getSource().sendFeedback(() -> Text.literal("模拟命中（trigger=" + triggerId + "，M=" + fmt(m) + "）"), false);
+        ctx.getSource().sendFeedback(() -> Text.literal("模拟命中（trigger=" + triggerId + "，M=" + fmt(m) + "，伤害=" + fmt(attackDamage) + "）"), false);
         for (TemplateOutcome o : outcomes) {
             String line = "#" + o.index() + " " + o.kind().name()
                     + (o.kind() == TemplateOutcome.Kind.SETTLED
@@ -399,6 +449,33 @@ public final class SeqEnchantCommands {
             ctx.getSource().sendFeedback(() -> Text.literal(line), false);
         }
         return 1;
+    }
+
+    private static Context simContext(ServerPlayerEntity player, double attackDamage) {
+        Set<String> states = new HashSet<>();
+        if (player.isSneaking()) {
+            states.add("sneaking");
+        }
+        if (player.isOnGround()) {
+            states.add("on_ground");
+        }
+        if (player.isTouchingWaterOrRain()) {
+            states.add("in_water");
+        }
+        if (player.isOnFire()) {
+            states.add("burning");
+        }
+        if (player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.POISON)) {
+            states.add("poisoned");
+        }
+        if (player.getFrozenTicks() > 0) {
+            states.add("frozen");
+        }
+        return new Context(
+                player.getHealth(), player.getMaxHealth(), player.experienceLevel,
+                0, 0, attackDamage, player.fallDistance,
+                player.getStatusEffects().size(), 0,
+                states, Set.of());
     }
 
     private static void removeItems(ServerPlayerEntity player, Item item, int count) {

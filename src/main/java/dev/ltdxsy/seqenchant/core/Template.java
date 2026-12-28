@@ -95,23 +95,32 @@ public final class Template {
     }
 
     /** 效果量 = 数值 × 效果组块系数 × 触发条件系数；缺效果或缺数值时为 0。 */
-    public double effectAmount() {
+    public double effectAmount(Context ctx, ValueConfig config) {
         if (effect == null || value == null) {
             return 0.0;
         }
         double triggerCoefficient = trigger == null ? 1.0 : trigger.coefficient();
-        return value.amount() * effect.coefficient() * triggerCoefficient;
+        return value.resolve(ctx, config) * effect.coefficient() * triggerCoefficient;
+    }
+
+    /** 无上下文版本（常量数值时结果准确；状态变量按零上下文求值）。 */
+    public double effectAmount() {
+        return effectAmount(Context.ZERO, ValueConfig.DEFAULT);
     }
 
     /** 询问视图：空框按默认代入。 */
-    public ResolvedTemplate resolve() {
+    public ResolvedTemplate resolve(Context ctx, ValueConfig config) {
         return new ResolvedTemplate(
                 trigger(),
                 effect(),
                 target(),
-                value == null ? 0.0 : value.amount(),
+                value == null ? 0.0 : value.resolve(ctx, config),
                 quality,
-                effectAmount()
+                effectAmount(ctx, config)
         );
+    }
+
+    public ResolvedTemplate resolve() {
+        return resolve(Context.ZERO, ValueConfig.DEFAULT);
     }
 }
