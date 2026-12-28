@@ -14,6 +14,7 @@ import net.minecraft.entity.SpawnReason;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 
@@ -82,8 +83,13 @@ public final class EffectExecutor {
             }
             case "use_offhand" -> {
                 if (entity != null) {
-                    ItemStack off = player.getOffHandStack().copy();
-                    off.useOnEntity(player, entity, Hand.OFF_HAND);
+                    ItemStack off = player.getOffHandStack();
+                    if (!off.isEmpty()) {
+                        ActionResult result = player.interact(entity, Hand.OFF_HAND);
+                        if (!result.isAccepted()) {
+                            off.useOnEntity(player, entity, Hand.OFF_HAND);
+                        }
+                    }
                 }
             }
             case "durability_armor" -> {
