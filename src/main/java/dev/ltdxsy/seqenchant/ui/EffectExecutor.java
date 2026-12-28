@@ -6,6 +6,8 @@ import dev.ltdxsy.seqenchant.core.Target;
 import dev.ltdxsy.seqenchant.core.TargetBlock;
 import dev.ltdxsy.seqenchant.core.Template;
 import dev.ltdxsy.seqenchant.core.ValueConfig;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ConsumableComponent;
 import net.minecraft.component.type.FoodComponent;
@@ -19,18 +21,15 @@ import net.minecraft.entity.projectile.thrown.LingeringPotionEntity;
 import net.minecraft.entity.projectile.thrown.SplashPotionEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
 import net.minecraft.item.Items;
+import net.minecraft.item.LingeringPotionItem;
 import net.minecraft.item.PotionItem;
 import net.minecraft.item.SplashPotionItem;
-import net.minecraft.item.LingeringPotionItem;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -144,6 +143,11 @@ public final class EffectExecutor {
             off.decrement(1);
             return;
         }
+        if (off.isOf(Items.MILK_BUCKET)) {
+            entity.clearStatusEffects();
+            player.setStackInHand(Hand.OFF_HAND, new ItemStack(Items.BUCKET));
+            return;
+        }
         if (off.getItem() instanceof SplashPotionItem || off.getItem() instanceof LingeringPotionItem) {
             if (off.getItem() instanceof SplashPotionItem) {
                 world.spawnEntity(new SplashPotionEntity(world, entity.getX(), entity.getY(), entity.getZ(), off.copy()));
@@ -161,10 +165,22 @@ public final class EffectExecutor {
             off.decrement(1);
             return;
         }
-        if (off.getItem() instanceof BlockItem || off.isOf(Items.WATER_BUCKET) || off.isOf(Items.LAVA_BUCKET)) {
+        if (off.getItem() instanceof BlockItem blockItem) {
             BlockPos legs = entity.getBlockPos();
-            BlockHitResult hit = new BlockHitResult(Vec3d.ofCenter(legs), Direction.UP, legs, false);
-            off.useOnBlock(new ItemUsageContext(player, Hand.OFF_HAND, hit));
+            BlockPos place = world.getBlockState(legs).isReplaceable() ? legs : legs.up();
+            if (world.getBlockState(place).isReplaceable()) {
+                world.setBlockState(place, blockItem.getBlock().getDefaultState());
+                off.decrement(1);
+            }
+            return;
+        }
+        if (off.isOf(Items.WATER_BUCKET) || off.isOf(Items.LAVA_BUCKET)) {
+            BlockPos legs = entity.getBlockPos();
+            if (world.getBlockState(legs).isReplaceable() && world.getFluidState(legs).isEmpty()) {
+                BlockState fluid = off.isOf(Items.WATER_BUCKET) ? Blocks.WATER.getDefaultState() : Blocks.LAVA.getDefaultState();
+                world.setBlockState(legs, fluid);
+                player.setStackInHand(Hand.OFF_HAND, new ItemStack(Items.BUCKET));
+            }
             return;
         }
         ActionResult result = player.interact(entity, Hand.OFF_HAND);
