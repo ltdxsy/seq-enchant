@@ -18,9 +18,9 @@ import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.projectile.thrown.LingeringPotionEntity;
 import net.minecraft.entity.projectile.thrown.SplashPotionEntity;
 import net.minecraft.item.BlockItem;
-import net.minecraft.item.BucketItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
+import net.minecraft.item.Items;
 import net.minecraft.item.PotionItem;
 import net.minecraft.item.SplashPotionItem;
 import net.minecraft.item.LingeringPotionItem;
@@ -161,7 +161,7 @@ public final class EffectExecutor {
             off.decrement(1);
             return;
         }
-        if (off.getItem() instanceof BlockItem || off.getItem() instanceof BucketItem) {
+        if (off.getItem() instanceof BlockItem || off.isOf(Items.WATER_BUCKET) || off.isOf(Items.LAVA_BUCKET)) {
             BlockPos legs = entity.getBlockPos();
             BlockHitResult hit = new BlockHitResult(Vec3d.ofCenter(legs), Direction.UP, legs, false);
             off.useOnBlock(new ItemUsageContext(player, Hand.OFF_HAND, hit));
