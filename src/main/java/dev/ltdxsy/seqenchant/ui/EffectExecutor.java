@@ -6,16 +6,31 @@ import dev.ltdxsy.seqenchant.core.Target;
 import dev.ltdxsy.seqenchant.core.TargetBlock;
 import dev.ltdxsy.seqenchant.core.Template;
 import dev.ltdxsy.seqenchant.core.ValueConfig;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.ConsumableComponent;
+import net.minecraft.component.type.FoodComponent;
+import net.minecraft.component.type.PotionContentsComponent;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.projectile.thrown.LingeringPotionEntity;
+import net.minecraft.entity.projectile.thrown.SplashPotionEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.BucketItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemUsageContext;
+import net.minecraft.item.PotionItem;
+import net.minecraft.item.SplashPotionItem;
+import net.minecraft.item.LingeringPotionItem;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -83,13 +98,7 @@ public final class EffectExecutor {
             }
             case "use_offhand" -> {
                 if (entity != null) {
-                    ItemStack off = player.getOffHandStack();
-                    if (!off.isEmpty()) {
-                        ActionResult result = player.interact(entity, Hand.OFF_HAND);
-                        if (!result.isAccepted()) {
-                            off.useOnEntity(player, entity, Hand.OFF_HAND);
-                        }
-                    }
+                    useOffhandOn(world, player, entity);
                 }
             }
             case "durability_armor" -> {
@@ -111,6 +120,56 @@ public final class EffectExecutor {
             }
             default -> {
             }
+        }
+    }
+
+    /**
+     * 对目标使用玩家副手物品：
+     * 食物 → 目标瞬间食用并获得对应效果；普通药水 → 目标瞬间获得药水效果；
+     * 溅射/滞留药水 → 在目标脚下炸开；方块/桶 → 在目标腿的位置使用；
+     * 其他 → 走原版实体交互（喂食、挤奶、命名牌等），未接受则回退 useOnEntity。
+     */
+    private static void useOffhandOn(ServerWorld world, ServerPlayerEntity player, LivingEntity entity) {
+        ItemStack off = player.getOffHandStack();
+        if (off.isEmpty()) {
+            return;
+        }
+        FoodComponent food = off.get(DataComponentTypes.FOOD);
+        if (food != null) {
+            ConsumableComponent consumable = off.get(DataComponentTypes.CONSUMABLE);
+            food.onConsume(world, entity, off, consumable);
+            if (consumable != null) {
+                consumable.finishConsumption(world, entity, off.copy());
+            }
+            off.decrement(1);
+            return;
+        }
+        if (off.getItem() instanceof SplashPotionItem || off.getItem() instanceof LingeringPotionItem) {
+            if (off.getItem() instanceof SplashPotionItem) {
+                world.spawnEntity(new SplashPotionEntity(world, entity.getX(), entity.getY(), entity.getZ(), off.copy()));
+            } else {
+                world.spawnEntity(new LingeringPotionEntity(world, entity.getX(), entity.getY(), entity.getZ(), off.copy()));
+            }
+            off.decrement(1);
+            return;
+        }
+        if (off.getItem() instanceof PotionItem) {
+            PotionContentsComponent contents = off.get(DataComponentTypes.POTION_CONTENTS);
+            if (contents != null) {
+                contents.apply(entity, 1.0F);
+            }
+            off.decrement(1);
+            return;
+        }
+        if (off.getItem() instanceof BlockItem || off.getItem() instanceof BucketItem) {
+            BlockPos legs = entity.getBlockPos();
+            BlockHitResult hit = new BlockHitResult(Vec3d.ofCenter(legs), Direction.UP, legs, false);
+            off.useOnBlock(new ItemUsageContext(player, Hand.OFF_HAND, hit));
+            return;
+        }
+        ActionResult result = player.interact(entity, Hand.OFF_HAND);
+        if (!result.isAccepted()) {
+            off.useOnEntity(player, entity, Hand.OFF_HAND);
         }
     }
 

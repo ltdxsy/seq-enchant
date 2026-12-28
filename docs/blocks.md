@@ -71,9 +71,32 @@
 | heal | 生命点 | 治疗目标 |
 | leech | 比例 | 回复「本次已造成伤害 × 比例」的自身生命 |
 | lightning | 道数 | 召唤 N 道闪电劈中目标 |
-| use_offhand | — | 用施术者副手物品对目标使用 |
+| use_offhand | — | 用施术者副手物品对目标使用（见下方说明） |
 | durability_armor | 耐久点 | 目标四件盔甲各扣 N 点耐久 |
 | durability_mainhand | 耐久点 | 目标主手物品扣 N 点耐久 |
 | durability_offhand | 耐久点 | 目标副手物品扣 N 点耐久 |
 
 尚未实现（备选）：apply_effect（状态效果 id）、explosion、launch、dash、pull、teleport、freeze、particle、sound。
+
+### use_offhand 对副手物品的处理
+- 食物：目标瞬间食用并获得对应效果（目标若是玩家，同时加饥饿与饱食）。
+- 普通药水：目标瞬间获得该药水的效果。
+- 溅射 / 滞留药水：在目标脚下生成对应投掷物炸开。
+- 方块 / 水桶 / 岩浆桶：在目标腿的位置使用（放方块 / 倒流体）。
+- 其他：走原版实体交互（喂食、挤奶、命名牌、拴绳、剪刀等），未接受再回退 `useOnEntity`。
+
+## 数值与效果的算式
+
+设数值组块总值 V（常量：V = 给定数字；状态变量：V = 状态值 × baseScale × 质量 / 10）。
+效果量 A = V × 效果组块系数 × 触发条件系数；所需费用 N = A。各效果里 A 的用法：
+
+| 效果 | 算式 |
+|---|---|
+| damage | 伤害 = A 点 |
+| ignite | 点燃时长 = A 秒（tick = round(A × 20)） |
+| knockback | 击退强度 = A |
+| heal | 治疗 = A 点生命 |
+| leech | 回复自身生命 = 本次已造成伤害 × A |
+| lightning | 闪电道数 = round(A) |
+| durability_armor / durability_mainhand / durability_offhand | 每件扣耐久 = round(A) 点 |
+| use_offhand | 不受 A 影响 |
