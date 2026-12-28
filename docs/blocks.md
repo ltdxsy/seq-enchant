@@ -72,7 +72,7 @@
 | leech | 比例 | 回复「本次已造成伤害 × 比例」的自身生命 |
 | lightning | 道数 | 召唤 N 道闪电劈中目标 |
 | use_offhand | — | 用施术者副手物品对目标使用（见下方说明） |
-| give_hand_item | — | 强制把施术者副手物品塞进目标主手；原有手物品尝试放入目标背包（玩家），放不下/无背包则掉落 |
+| give_hand_item | — | 强制把施术者副手物品塞进目标主手；原有手物品尝试放入目标背包（玩家），放不下/无背包则掉落；生物只有 canPickUpLoot 的（僵尸/骷髅等）才放，放不了就不放 |
 | durability_armor | 耐久点 | 目标四件盔甲各扣 N 点耐久 |
 | durability_mainhand | 耐久点 | 目标主手物品扣 N 点耐久 |
 | durability_offhand | 耐久点 | 目标副手物品扣 N 点耐久 |

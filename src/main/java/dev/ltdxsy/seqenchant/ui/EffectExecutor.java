@@ -21,6 +21,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.projectile.thrown.LingeringPotionEntity;
 import net.minecraft.entity.projectile.thrown.SplashPotionEntity;
 import net.minecraft.fluid.FluidState;
@@ -108,7 +109,7 @@ public final class EffectExecutor {
                 }
             }
             case "give_hand_item" -> {
-                if (entity != null) {
+                if (entity != null && canHoldItem(entity)) {
                     ItemStack off = player.getOffHandStack();
                     if (!off.isEmpty()) {
                         ItemStack existing = entity.getEquippedStack(EquipmentSlot.MAINHAND);
@@ -253,6 +254,14 @@ public final class EffectExecutor {
         if (!result.isAccepted()) {
             off.useOnEntity(player, entity, Hand.OFF_HAND);
         }
+    }
+
+    /** 能把手持物品塞进去的目标：玩家，或 canPickUpLoot 的生物（僵尸/骷髅等）；其余不放。 */
+    private static boolean canHoldItem(LivingEntity entity) {
+        if (entity instanceof ServerPlayerEntity) {
+            return true;
+        }
+        return entity instanceof MobEntity mob && mob.canPickUpLoot();
     }
 
     private static boolean isArmorSlot(EquipmentSlot slot) {
