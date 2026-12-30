@@ -2,6 +2,7 @@ package dev.ltdxsy.seqenchant.mixin;
 
 import dev.ltdxsy.seqenchant.core.Block;
 import dev.ltdxsy.seqenchant.core.EffectBlock;
+import dev.ltdxsy.seqenchant.core.SequenceSlot;
 import dev.ltdxsy.seqenchant.core.TargetBlock;
 import dev.ltdxsy.seqenchant.core.Template;
 import dev.ltdxsy.seqenchant.core.TriggerBlock;
@@ -39,9 +40,18 @@ public abstract class AnvilScreenHandlerMixin {
         ScreenHandler handler = (ScreenHandler) (Object) this;
         ItemStack base = handler.getSlot(0).getStack();
         ItemStack addition = handler.getSlot(1).getStack();
-        if (base.isEmpty() || addition.isEmpty() || !base.isOf(ModItems.TEMPLATE)) {
+        if (base.isEmpty() || addition.isEmpty()) {
             return;
         }
+        if (base.isOf(ModItems.TEMPLATE)) {
+            combineBlockIntoTemplate(handler, base, addition);
+            return;
+        }
+        attachTemplateToItem(handler, base, addition);
+    }
+
+    /** 左槽模板 + 右槽组块 → 装框后的新模板；对应框已有组块则不出结果。 */
+    private void combineBlockIntoTemplate(ScreenHandler handler, ItemStack base, ItemStack addition) {
         Block block = BlockItemNbt.get(addition);
         if (block == null) {
             return;
@@ -53,6 +63,21 @@ public abstract class AnvilScreenHandlerMixin {
         template.put(block);
         ItemStack result = new ItemStack(ModItems.TEMPLATE);
         TemplateNbt.setTemplate(result, template);
+        handler.getSlot(2).setStack(result);
+        levelCost.set(1);
+        repairItemUsage = 1;
+    }
+
+    /** 左槽武器/物品（单个、非模板/组块）+ 右槽模板 → 带序列附魔槽的物品（模板追加到槽末尾）。 */
+    private void attachTemplateToItem(ScreenHandler handler, ItemStack base, ItemStack addition) {
+        Template added = TemplateNbt.getTemplate(addition);
+        if (added == null || base.getCount() != 1 || BlockItemNbt.get(base) != null) {
+            return;
+        }
+        SequenceSlot slot = TemplateNbt.getSlot(base);
+        slot.add(added);
+        ItemStack result = base.copy();
+        TemplateNbt.setSlot(result, slot);
         handler.getSlot(2).setStack(result);
         levelCost.set(1);
         repairItemUsage = 1;
