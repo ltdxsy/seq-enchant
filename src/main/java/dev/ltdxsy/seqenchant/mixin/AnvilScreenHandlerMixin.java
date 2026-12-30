@@ -9,11 +9,10 @@ import dev.ltdxsy.seqenchant.core.ValueBlock;
 import dev.ltdxsy.seqenchant.registry.BlockItemNbt;
 import dev.ltdxsy.seqenchant.registry.ModItems;
 import dev.ltdxsy.seqenchant.registry.TemplateNbt;
-import net.minecraft.inventory.CraftingResultInventory;
-import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.AnvilScreenHandler;
 import net.minecraft.screen.Property;
+import net.minecraft.screen.ScreenHandler;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -24,17 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * 铁砧融合：左槽模板 + 右槽组块 → 新模板（把组块装进对应框）。
  * 对应框已有组块时不能装入（不出结果）。
+ * 输入/输出槽用 ScreenHandler.getSlot（0/1 输入、2 输出），不 shadow 父类字段。
  */
 @Mixin(AnvilScreenHandler.class)
 public abstract class AnvilScreenHandlerMixin {
-    @Shadow
-    @Final
-    protected Inventory input;
-
-    @Shadow
-    @Final
-    protected CraftingResultInventory output;
-
     @Shadow
     @Final
     private Property levelCost;
@@ -44,8 +36,9 @@ public abstract class AnvilScreenHandlerMixin {
 
     @Inject(method = "updateResult", at = @At("RETURN"))
     private void seqEnchant$combineBlockIntoTemplate(CallbackInfo ci) {
-        ItemStack base = input.getStack(0);
-        ItemStack addition = input.getStack(1);
+        ScreenHandler handler = (ScreenHandler) (Object) this;
+        ItemStack base = handler.getSlot(0).getStack();
+        ItemStack addition = handler.getSlot(1).getStack();
         if (base.isEmpty() || addition.isEmpty() || !base.isOf(ModItems.TEMPLATE)) {
             return;
         }
@@ -60,7 +53,7 @@ public abstract class AnvilScreenHandlerMixin {
         template.put(block);
         ItemStack result = new ItemStack(ModItems.TEMPLATE);
         TemplateNbt.setTemplate(result, template);
-        output.setStack(0, result);
+        handler.getSlot(2).setStack(result);
         levelCost.set(1);
         repairItemUsage = 1;
     }
