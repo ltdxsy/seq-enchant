@@ -11,6 +11,11 @@
 - `/seqenchant template set target <A|V|P|B|I>` — 目标组块（也接受全名 ATTACKER / VICTIM / HIT_POINT / HIT_BLOCK / ITEM）
 - `/seqenchant template set value <value> [quality]` — 数值组块：数字常量，或状态变量（如 V.max_hp、A.exp_level），变量可带质量（默认 10）
 - `/seqenchant template clear <trigger|effect|target|value>`
+- `/seqenchant block give trigger <id> <coeff>` — 给一个触发条件组块物品
+- `/seqenchant block give effect <id> <coeff>` — 给一个效果组块物品
+- `/seqenchant block give target <A|V|P|B|I>` — 给一个目标组块物品
+- `/seqenchant block give value <value> [quality]` — 给一个数值组块物品（常量或 <A|V>.<状态> 变量）
+- `/seqenchant block info` — 看主手组块物品的内容
 - `/seqenchant template info` — 看主手模板的四框、质量、状态、效果量
 - `/seqenchant template repair` — 修复损坏模板：消耗材料档位表中的材料，质量 -5%
 - `/seqenchant template upgrade <totalValue> <requiredValue> [roll]` — 质量升级（成功率 1 − 1/(n+1)）

@@ -1,3 +1,7 @@
 {
-  "item.seq-enchant.template": "模板"
+  "item.seq-enchant.template": "模板",
+  "item.seq-enchant.trigger_block": "触发组块",
+  "item.seq-enchant.effect_block": "效果组块",
+  "item.seq-enchant.target_block": "目标组块",
+  "item.seq-enchant.value_block": "数值组块"
 }

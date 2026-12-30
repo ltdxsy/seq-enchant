@@ -1,3 +1,7 @@
 {
-  "item.seq-enchant.template": "Template"
+  "item.seq-enchant.template": "Template",
+  "item.seq-enchant.trigger_block": "Trigger Block",
+  "item.seq-enchant.effect_block": "Effect Block",
+  "item.seq-enchant.target_block": "Target Block",
+  "item.seq-enchant.value_block": "Value Block"
 }

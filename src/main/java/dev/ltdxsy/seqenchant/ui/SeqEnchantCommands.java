@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.ltdxsy.seqenchant.core.Block;
 import dev.ltdxsy.seqenchant.core.BlockType;
 import dev.ltdxsy.seqenchant.core.Context;
 import dev.ltdxsy.seqenchant.core.EffectBlock;
@@ -27,6 +28,7 @@ import dev.ltdxsy.seqenchant.logic.Removal;
 import dev.ltdxsy.seqenchant.logic.RemovalConfig;
 import dev.ltdxsy.seqenchant.logic.TemplateOutcome;
 import dev.ltdxsy.seqenchant.logic.TriggerEvaluator;
+import dev.ltdxsy.seqenchant.registry.BlockItemNbt;
 import dev.ltdxsy.seqenchant.registry.ModItems;
 import dev.ltdxsy.seqenchant.registry.TemplateNbt;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -95,6 +97,25 @@ public final class SeqEnchantCommands {
                                                 .executes(ctx -> templateUpgrade(ctx, ThreadLocalRandom.current().nextDouble()))
                                                 .then(argument("roll", DoubleArgumentType.doubleArg(0.0, 0.999))
                                                         .executes(ctx -> templateUpgrade(ctx, DoubleArgumentType.getDouble(ctx, "roll"))))))))
+                .then(literal("block")
+                        .then(literal("give")
+                                .then(literal("trigger")
+                                        .then(argument("id", StringArgumentType.word())
+                                                .then(argument("coeff", DoubleArgumentType.doubleArg(0.0, 1.0))
+                                                        .executes(SeqEnchantCommands::blockGiveTrigger))))
+                                .then(literal("effect")
+                                        .then(argument("id", StringArgumentType.word())
+                                                .then(argument("coeff", DoubleArgumentType.doubleArg(0.001))
+                                                        .executes(SeqEnchantCommands::blockGiveEffect))))
+                                .then(literal("target")
+                                        .then(argument("target", StringArgumentType.word())
+                                                .executes(SeqEnchantCommands::blockGiveTarget)))
+                                .then(literal("value")
+                                        .then(argument("value", StringArgumentType.word())
+                                                .executes(ctx -> blockGiveValue(ctx, null))
+                                                .then(argument("quality", DoubleArgumentType.doubleArg(0.01))
+                                                        .executes(ctx -> blockGiveValue(ctx, DoubleArgumentType.getDouble(ctx, "quality")))))))
+                        .then(literal("info").executes(SeqEnchantCommands::blockInfo)))
                 .then(literal("slot")
                         .then(literal("add").executes(SeqEnchantCommands::slotAdd))
                         .then(literal("list").executes(SeqEnchantCommands::slotList))
@@ -201,15 +222,7 @@ public final class SeqEnchantCommands {
         try {
             ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
             Template t = readMainTemplate(ctx);
-            String raw = StringArgumentType.getString(ctx, "target").toUpperCase(Locale.ROOT);
-            Target target = switch (raw) {
-                case "A", "ATTACKER" -> Target.ATTACKER;
-                case "V", "VICTIM" -> Target.VICTIM;
-                case "P", "HIT_POINT" -> Target.HIT_POINT;
-                case "B", "HIT_BLOCK" -> Target.HIT_BLOCK;
-                case "I", "ITEM" -> Target.ITEM;
-                default -> throw new IllegalArgumentException("目标必须是 A / V / P / B / I 或 ATTACKER / VICTIM / HIT_POINT / HIT_BLOCK / ITEM");
-            };
+            Target target = parseTarget(StringArgumentType.getString(ctx, "target"));
             t.put(new TargetBlock(target));
             writeMainTemplate(player, t);
             ctx.getSource().sendFeedback(() -> Text.literal("已装目标：" + target.name()), false);
@@ -478,6 +491,87 @@ public final class SeqEnchantCommands {
                 0, 0, attackDamage, player.fallDistance,
                 player.getStatusEffects().size(), 0,
                 states, Set.of(), offhand.isEmpty() ? 64 : offhand.getMaxCount());
+    }
+
+    private static Target parseTarget(String rawInput) {
+        String raw = rawInput.toUpperCase(Locale.ROOT);
+        return switch (raw) {
+            case "A", "ATTACKER" -> Target.ATTACKER;
+            case "V", "VICTIM" -> Target.VICTIM;
+            case "P", "HIT_POINT" -> Target.HIT_POINT;
+            case "B", "HIT_BLOCK" -> Target.HIT_BLOCK;
+            case "I", "ITEM" -> Target.ITEM;
+            default -> throw new IllegalArgumentException("目标必须是 A / V / P / B / I 或 ATTACKER / VICTIM / HIT_POINT / HIT_BLOCK / ITEM");
+        };
+    }
+
+    private static void giveBlock(ServerPlayerEntity player, Item item, Block block) {
+        ItemStack stack = new ItemStack(item);
+        BlockItemNbt.set(stack, block);
+        player.giveItemStack(stack);
+    }
+
+    private static int blockGiveTrigger(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        try {
+            Block block = new TriggerBlock(StringArgumentType.getString(ctx, "id"), DoubleArgumentType.getDouble(ctx, "coeff"));
+            giveBlock(player, ModItems.TRIGGER_BLOCK, block);
+            ctx.getSource().sendFeedback(() -> Text.literal("已给予组块：" + BlockItemNbt.describe(block).getString()), false);
+            return 1;
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int blockGiveEffect(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        try {
+            Block block = new EffectBlock(StringArgumentType.getString(ctx, "id"), DoubleArgumentType.getDouble(ctx, "coeff"));
+            giveBlock(player, ModItems.EFFECT_BLOCK, block);
+            ctx.getSource().sendFeedback(() -> Text.literal("已给予组块：" + BlockItemNbt.describe(block).getString()), false);
+            return 1;
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int blockGiveTarget(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        try {
+            Block block = new TargetBlock(parseTarget(StringArgumentType.getString(ctx, "target")));
+            giveBlock(player, ModItems.TARGET_BLOCK, block);
+            ctx.getSource().sendFeedback(() -> Text.literal("已给予组块：" + BlockItemNbt.describe(block).getString()), false);
+            return 1;
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int blockGiveValue(CommandContext<ServerCommandSource> ctx, Double quality) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        try {
+            Block block = parseValueBlock(StringArgumentType.getString(ctx, "value"), quality);
+            giveBlock(player, ModItems.VALUE_BLOCK, block);
+            ctx.getSource().sendFeedback(() -> Text.literal("已给予组块：" + BlockItemNbt.describe(block).getString()), false);
+            return 1;
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int blockInfo(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        Block block = BlockItemNbt.get(player.getMainHandStack());
+        if (block == null) {
+            ctx.getSource().sendError(Text.literal("主手不是组块物品"));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> BlockItemNbt.describe(block), false);
+        return 1;
     }
 
     private static void removeItems(ServerPlayerEntity player, Item item, int count) {

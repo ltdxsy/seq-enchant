@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "seq-enchant:item/effect_block"
+  }
+}

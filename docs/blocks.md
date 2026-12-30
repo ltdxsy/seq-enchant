@@ -1,6 +1,7 @@
 # 组块词条表（v0）
 
 四型组块：触发条件、效果、目标、数值。模板四个框各装 1 个对应型组块。
+组块已是物品：`seq-enchant:trigger_block` / `effect_block` / `target_block` / `value_block`（内容存在物品的 `custom_data.seq_block`，物品名按内容显示，用 `/seqenchant block give ...` 获得）。
 缩放/系数为占位值（2026-12-27），后续可调。
 
 ## 一、触发条件组块
