@@ -5,6 +5,9 @@
   "name": "Sequence Enchant",
   "description": "Block/template based sequence enchantments.",
   "environment": "*",
+  "mixins": [
+    "seq-enchant.mixins.json"
+  ],
   "entrypoints": {
     "main": [
       "dev.ltdxsy.seqenchant.SeqEnchantMod"

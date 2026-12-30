@@ -4,6 +4,12 @@
 组块已是物品：`seq-enchant:trigger_block` / `effect_block` / `target_block` / `value_block`（内容存在物品的 `custom_data.seq_block`，物品名按内容显示，用 `/seqenchant block give ...` 获得）。
 缩放/系数为占位值（2026-12-27），后续可调。
 
+## 装入模板框（铁砧）
+
+- 铁砧：左槽放模板，右槽放组块物品 → 输出装入该组块的新模板（消耗 1 级经验，原模板与组块各消耗 1 个）。
+- 模板对应框已有组块时**不能装入**（不出结果）。
+- 命令 `/seqenchant template set ...` 仍可直接改主手模板。
+
 ## 一、触发条件组块
 
 ### 事件型（无点号 id）
